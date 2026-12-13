@@ -245,14 +245,14 @@ export function buildThylakoid(opts: { calvin: boolean }): ThylakoidModel {
   atpase.position.set(12, 0, 0);
   group.add(atpase);
   drifters.push({ obj: atpase, baseX: 12, phase: 2.1 });
-  const cf0 = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2.9, 20), toon(COLORS.butter));
+  const cf0 = new THREE.Mesh(new THREE.CylinderGeometry(.88, .88, 2.9, 20), toon(COLORS.butter));
   addOutline(cf0, 0.14);
   atpase.add(cf0);
   const cRing = new THREE.Group();
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
-    const subunit = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 3.1, 8), toon(COLORS.coral));
-    subunit.position.set(Math.cos(a) * 0.95, 0, Math.sin(a) * 0.95);
+    const subunit = new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,3.1,10), toon(i===0?COLORS.mint:COLORS.coral));
+    subunit.position.set(Math.cos(a) * 1.19, 0, Math.sin(a) * 1.19);
     cRing.add(subunit);
   }
   atpase.add(cRing);

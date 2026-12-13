@@ -3,6 +3,27 @@ import {examMap} from '../src/content/examMap';
 import {questionById} from '../src/content/quiz';
 import {content} from '../src/content/original';
 import {structures} from '../src/content/atlas';
+import {scaleItems} from '../src/content/scale';
+
+test('小屏回顶按钮避让分子站的导航和标尺',async({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/?stop=molecule');
+  await expect(page.locator('.station-story h2')).toContainText('ATP');
+  const control=page.locator('.site-top button[aria-label="回到顶部"]');
+  await expect(control).toBeVisible();
+  await expect(page.locator('.scale-meter i')).toBeVisible();
+  await control.click();
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+});
+
+test('尺度页的每个标本都能选中，包括尺度相同的病毒与核孔',async({page})=>{
+  await page.goto('/scale');
+  for(const item of scaleItems){
+    await page.locator('.scale-list__item').filter({has:page.getByText(item.en,{exact:true})}).click();
+    await expect(page.locator('#scale-nearest-title')).toHaveText(item.name);
+  }
+});
 
 test('原版结构、资料题号和站内自编题交叉索引完整',()=>{
   expect(content.organelles).toHaveLength(10);
@@ -54,3 +75,18 @@ for(const [route,width,selector] of [
   });
 }
 
+
+test('两个细胞器的剖面可聚焦、复位并直接启动膜内播放', async({page})=>{
+  for(const [id,subject] of [['chloroplast','基粒'],['mitochondrion','嵴']]){
+    await page.goto('/theater/'+id);
+    const item=page.getByRole('button',{name:'聚焦'+subject});
+    await item.click();
+    await expect(item).toHaveAttribute('aria-pressed','true');
+    await page.getByRole('button',{name:'重置视角'}).click();
+    await expect(item).toHaveAttribute('aria-pressed','false');
+    await page.getByRole('button',{name:'播放膜内动画'}).click();
+    await expect(page.getByRole('button',{name:'暂停膜内动画'})).toBeVisible();
+    await expect(page.locator('.theater-steps button').nth(1)).toHaveAttribute('data-active','true');
+    await expect(page.locator('.theater-fallback')).toHaveCount(0);
+  }
+});

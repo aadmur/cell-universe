@@ -503,3 +503,4 @@ html[data-teacher=true] :is(.process-keyboard,.process-nav,.journey-hints,.top-s
   .journey-hints button{padding:0}
 }
 @media(max-width:410px){.journey .lens-tools button{min-width:44px}.journey .station-track button{min-width:82px}}
+@media(max-width:345px){.site-top .wordmark{font-size:15px}.site-top img{width:30px}}

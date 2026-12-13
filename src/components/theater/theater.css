@@ -38,7 +38,8 @@
 .theater-simplify { margin-top: 14px; padding: 13px 16px; font-size: 12px; line-height: 1.7; }
 .theater-process-link { margin-top: 10px; display: inline-flex; align-items: center; gap: 5px; color: var(--c-leaf); font-size: 12px; }
 .theater-organelle-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 15px; }
-.theater-organelle-list li { padding: 8px; border: 1px solid var(--c-border); border-radius: 7px; font-size: 12px; }
+.theater-organelle-list button { width:100%;min-height:44px;text-align:left;padding:8px;border:1px solid var(--c-border);border-radius:7px;font-size:13px }
+.theater-organelle-list button:is(:hover,[aria-pressed=true]){background:var(--c-mint);color:var(--c-on-accent)}
 .endosymbiosis { margin-top: 28px; padding: 20px; overflow: hidden; }
 .endosymbiosis__heading { display: flex; align-items: start; justify-content: space-between; gap: 15px; }
 .endosymbiosis__heading h2 { margin-top: 5px; font: 700 clamp(23px, 3vw, 34px)/1.25 var(--font-display); }

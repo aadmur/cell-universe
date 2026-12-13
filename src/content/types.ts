@@ -204,6 +204,6 @@ export interface ScaleItem {
   en: string;
   display: string;
   nm: number;
-  kind: '分子' | '细胞器' | '细胞' | '组织' | '个体' | '病毒';
+  kind: '分子' | '亚细胞结构' | '细胞器' | '细胞' | '组织' | '器官' | '病毒';
   note: string;
 }

@@ -105,6 +105,7 @@ export class LabelLayer {
     this.specs.set(spec.id, spec);
     const el = document.createElement('button');
     el.type = 'button';
+    el.setAttribute('aria-label',spec.text);
     el.className = spec.index ? 'cell-label' : 'cell-label cell-label--dot';
     el.dataset.id = spec.id;
     if (!spec.index) el.title = spec.text;
@@ -569,6 +570,12 @@ export class Stage {
 
   private render(): void {
     if (this.quality !== 'eco' && this.composer && this.mix>0) {
+      // Track the subject during a dolly, including the membrane hand-off.
+      if(this.dof){
+        const distance=this.orbit.cam.radius;
+        this.dof.uniforms.uFocus.value=distance;
+        this.dof.uniforms.uRange.value=Math.max(.001,distance*.54);
+      }
       this.composer.render();
     } else {
       this.renderer.setRenderTarget(null);

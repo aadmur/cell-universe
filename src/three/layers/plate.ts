@@ -135,7 +135,10 @@ export function buildPlate(){
   const sap=new T.Group();
   const track=new T.CatmullRomCurve3([[-12,-3],[-10,-8],[-4,-11.8],[3,-11],[8,-8],[13,-5],[14,0],[11,5],[6,9],[1,10.7],[-3,8.8],[-4,3],[-6,0]].map(([x,z])=>new T.Vector3(x,0,z)),true);
   const lake=(s:number,y:number)=>track.getSpacedPoints(70).slice(0,-1).map(({x,z}):Point=>[x*s,y,z*s]);
-  slab(sap,lake(1,0),1.6,-8.7,0x22af9d,.13);
+  // The exposed face is scooped around the nucleus. Below that cut the
+  // uninterrupted reservoir widens to fill the rounded prism.
+  slab(sap,ring(.86,0),-.8,-8.7,0x22af9d,0);
+  slab(sap,lake(1,0),1.6,-.81,0x22af9d,.13);
   slab(sap,lake(.963,0),1.68,1.61,0x7ae1cd,.075);
   slab(sap,lake(.92,0).map(([x,y,z])=>[x+.15,y,z-.25]),1.72,1.68,0xa1ebd7,0);
   line(sap,[[-10,1.8,-4],[-9,1.8,-6.8],[-6.4,1.8,-8.3],[-4.2,1.8,-8.9]],.22,0xffffe4);

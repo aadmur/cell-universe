@@ -141,7 +141,7 @@ export function TeacherExit() {
 }
 
 /** 回到顶部。 */
-export function BackToTop() {
+export function BackToTop({compact=false}:{compact?:boolean}) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -157,7 +157,9 @@ export function BackToTop() {
       type="button"
       onClick={() => window.scrollTo({ top: 0, behavior: 'auto' })}
       aria-label={site.footer.backTop}
-      className="riso-pill ink-press no-print fixed bottom-4 right-4 z-30 grid h-11 w-11 place-items-center bg-butter on-accent"
+      className={compact
+        ? 'top-tool ink-press no-print grid shrink-0 place-items-center lg:hidden'
+        : 'riso-pill ink-press no-print fixed bottom-4 right-4 z-30 hidden h-11 w-11 place-items-center bg-butter on-accent lg:grid'}
     >
       <ArrowUp className="h-5 w-5" />
     </button>

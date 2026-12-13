@@ -20,7 +20,24 @@
 - 字体按本机已有的 Fraunces、Plus Jakarta Sans、JetBrains Mono 和中文系统字体顺序匹配，不分发第三方字体文件。
 - 模型用于讲解空间组织和方向。参考尺对应焦平面，薄层、载体、分子间距、粒子数及动画时间经过教学简化。玉米叶片横切与通用的成熟植物细胞模型分开讲解。
 
+## 教学入口和验收
+
+| 入口 | 功能 |
+| --- | --- |
+| `/` | 七站缩放，滚动或直接点站点。进入自由探索后可以连续调节标本尺度。 |
+| `/atlas` · `/scale` | 22 张采集卡、动植物对照、21 项对数标尺记录 |
+| `/theater/chloroplast` · `/theater/mitochondrion` | 点击剖面结构聚焦，在膜内切换分镜，或播放内共生短片 |
+| `/processes` | 八条过程，可滚动、变速、逐帧。光合作用和呼吸作用附原讲义三组考点与站内练习。 |
+| `/lab` | 色素分离、光合强度、质壁分离、根尖分裂和打印报告 |
+| `/exam` | 69 道自编题，含 12 题曲线分析。错题本按复习间隔排序。 |
+| `/classroom` | 172 个双语词条、三条学习路径、教师投影和数据备份 |
+
+测试使用生产构建。运行 `npm test` 后，可用 `npm run preview` 启动本地预览，再执行以下两项独立检查。脚本默认访问端口 4173，可用 `PORT` 覆盖。
+
+- `node test/handoffs.mjs` 对六个交接区各抽取九个对数深度，读取画布，检查是否空白或全黑。
+- `node test/performance.mjs` 在桌面首屏记录首次提交绘制的时间、已编码资源大小、离屏绘制次数、双主题各画质的 WebGL 帧提交频率。此频率无法代表显示器实际呈现的帧数，也不能替代手机和低端设备实测。
+
 ## 科学核对
 
 [玉米叶肉和维管束鞘的排列](https://pmc.ncbi.nlm.nih.gov/articles/PMC6679360/) · [叶绿体类囊体及 ATP 合酶头部的尺寸](https://pmc.ncbi.nlm.nih.gov/articles/PMC2879734/) · [ATP 合酶转子与定子](https://pmc.ncbi.nlm.nih.gov/articles/PMC9447477/)
- · [质体双层膜的演化](https://pmc.ncbi.nlm.nih.gov/articles/PMC3355759/)
+· [质体双层膜的演化](https://pmc.ncbi.nlm.nih.gov/articles/PMC3355759/) · [蛋白酶体与短肽产物](https://www.ncbi.nlm.nih.gov/books/NBK21111/)

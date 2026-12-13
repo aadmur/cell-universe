@@ -31,7 +31,9 @@ export function buildMitochondrionTheater(): OrganelleModel {
   const face = (geometry: THREE.BufferGeometry, color: number, y: number) => {
     geometry.rotateX(-Math.PI / 2);
     geometry.scale(width * cutScale, 1, depth * cutScale);
-    const mesh = new THREE.Mesh(geometry, toon(color, { side: THREE.DoubleSide }));
+    const mesh = new THREE.Mesh(geometry, toon(color, {side:THREE.DoubleSide,
+      theater:color===COLORS.mitoMatrix?{color:0x4e214e,emissive:0x9f3a57,emissiveIntensity:.3}:
+        {emissiveIntensity:color===COLORS.butter?1.3:.72}}));
     mesh.position.y = y;
     group.add(mesh);
   };
@@ -45,16 +47,18 @@ export function buildMitochondrionTheater(): OrganelleModel {
   for (let i = 0; i < 6; i++) {
     const x = -2.5 + i;
     const ridge = new THREE.Group();
-    for (const side of [-1, 1]) {
-      const wall = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.78, 6, 12), toon(COLORS.butter));
-      wall.rotation.x = Math.PI / 2;
-      wall.position.set(x + side * 0.12, cutY + 0.12, 0);
-      ridge.add(wall);
-    }
-    const bend = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.07, 8, 16, Math.PI), toon(COLORS.butter));
-    bend.rotation.x = Math.PI / 2;
-    bend.position.set(x, cutY + 0.12, -0.43);
-    ridge.add(bend);
+    // Keep both ends attached to the inner envelope, leaving a narrow lumen.
+    const side=i%2?1:-1;
+    const edge=depth*Math.sqrt(.90**2-(x/width)**2)*side;
+    const tip=-side*(.36+.2*Math.sin(i*.96));
+    const line=new THREE.CatmullRomCurve3([
+      [x-.18,cutY,edge],[x-.21,.27,edge*.48],[x-.16,.26,tip],
+      [x,.27,tip-side*.16],[x+.16,.26,tip],[x+.21,.27,edge*.48],[x+.18,cutY,edge]
+    ].map(([a,b,c])=>new THREE.Vector3(a,b,c)));
+    const fold=new THREE.Mesh(new THREE.TubeGeometry(line,44,.095,10),toon(COLORS.butter,
+      {theater:{color:0xff7240,emissive:0xffb068,emissiveIntensity:1.08}}));
+    addOutline(fold,.026);
+    ridge.add(fold);
     group.add(ridge);
     cristae.push(ridge);
   }
@@ -73,9 +77,9 @@ export function buildMitochondrionTheater(): OrganelleModel {
     const angle = random() * Math.PI * 2;
     const radius = Math.sqrt(random()) * 0.83;
     matrix.makeTranslation(
-      Math.cos(angle) * width * radius,
+      i ? Math.cos(angle) * width * radius : -.9,
       cutY + 0.055,
-      Math.sin(angle) * depth * radius,
+      i ? Math.sin(angle) * depth * radius : .6,
     );
     ribosomes.setMatrixAt(i, matrix);
   }
@@ -86,7 +90,8 @@ export function buildMitochondrionTheater(): OrganelleModel {
   for (const x of [-2.45, -0.4, 1.65]) {
     const synthase = atpSynthase(x);
     synthase.group.scale.setScalar(0.12);
-    synthase.group.position.set(x, cutY + 0.38, -0.65);
+    synthase.group.position.set(x,cutY+.2,-.65);
+    synthase.group.rotation.z=Math.PI;
     group.add(synthase.group);
     synthases.push(synthase);
   }
@@ -112,7 +117,7 @@ export function buildMitochondrionTheater(): OrganelleModel {
     update(time) {
       for (const synthase of synthases) synthase.update(time);
       for (const flow of flows) flow.update(time, 1);
-      atpPulse.position.set(1.65, 0.15 + Math.sin(time * 2) * 0.08, -0.65);
+      atpPulse.position.set(1.65,.96+Math.sin(time*2)*.08,-.65);
       atpPulse.scale.setScalar(0.65 + Math.sin(time * 4) * 0.2);
       cristae.forEach((ridge, i) => { ridge.position.y = Math.sin(time + i) * 0.01; });
     },

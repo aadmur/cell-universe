@@ -17,8 +17,8 @@ export const scaleItems: ScaleItem[] = [
     en: 'Membrane thickness',
     display: '≈ 8 纳米',
     nm: 8,
-    kind: '分子',
-    note: '磷脂双分子层约 5 纳米，加上镶嵌的蛋白质后约 7–10 纳米。',
+    kind: '亚细胞结构',
+    note: '膜厚随组成和测量方法变化。这里取生物膜厚度的典型值，磷脂双层本身约 5 纳米。',
   },
   {
     id: 'atp-synthase',
@@ -35,7 +35,7 @@ export const scaleItems: ScaleItem[] = [
     en: 'Ribosome',
     display: '≈ 25 纳米',
     nm: 25,
-    kind: '分子',
+    kind: '细胞器',
     note: '由 rRNA 和蛋白质组成，没有膜结构，是合成蛋白质的机器。',
   },
   {
@@ -45,7 +45,7 @@ export const scaleItems: ScaleItem[] = [
     display: '≈ 45 纳米',
     nm: 45,
     kind: '分子',
-    note: '把被泛素标记的蛋白质拆回氨基酸的桶状机器。',
+    note: '把带有降解标记的蛋白质切成短肽的桶状机器。',
   },
   {
     id: 'vesicle',
@@ -53,7 +53,7 @@ export const scaleItems: ScaleItem[] = [
     en: 'Transport vesicle',
     display: '≈ 80 纳米',
     nm: 80,
-    kind: '分子',
+    kind: '亚细胞结构',
     note: '在细胞器之间运送蛋白质和脂质的小膜泡。',
   },
   {
@@ -71,8 +71,8 @@ export const scaleItems: ScaleItem[] = [
     en: 'Nuclear pore',
     display: '≈ 100 纳米',
     nm: 100,
-    kind: '分子',
-    note: '细胞核与细胞质之间唯一的通道。',
+    kind: '亚细胞结构',
+    note: '核孔复合体选择性地调节蛋白质与 RNA 等物质在核质之间的运输。',
   },
   {
     id: 'granum',
@@ -80,7 +80,7 @@ export const scaleItems: ScaleItem[] = [
     en: 'Granum',
     display: '≈ 0.3 微米',
     nm: 300,
-    kind: '细胞器',
+    kind: '亚细胞结构',
     note: '由十几个类囊体堆叠而成，薄膜上布满光合色素。',
   },
   {
@@ -184,12 +184,12 @@ export const scaleItems: ScaleItem[] = [
   },
   {
     id: 'leaf',
-    name: '叶片',
-    en: 'Leaf blade',
+    name: '一片叶',
+    en: 'Leaf',
     display: '≈ 5 厘米',
     nm: 50000000,
-    kind: '个体',
-    note: '光合作用的主要器官，由叶柄和叶片组成。',
+    kind: '器官',
+    note: '叶是光合作用的主要器官。这里以一片小型阔叶为例，实际叶长随物种和生长阶段变化。',
   },
 ];
 
@@ -204,13 +204,13 @@ export const scaleAxis = [
   { label: '1 厘米', nm: 10000000 },
 ];
 
-export const scaleKinds = ['分子', '病毒', '细胞器', '细胞', '组织', '个体'] as const;
+export const scaleKinds = ['分子', '病毒', '亚细胞结构', '细胞器', '细胞', '组织', '器官'] as const;
 
 export const scalePage = {
   kicker: '宇宙一 · 尺度宇宙',
   title: '对数标尺：从纳米到厘米',
   lede:
-    '拖动游标，标尺上的物体依次点亮。标尺是对数的：每向右一格，尺寸增大十倍。所有数值都是教科书里的真实数据。',
+    '拖动游标，标尺上的物体依次点亮。沿对数标尺每向右一格，尺寸增大十倍。这里取典型尺寸，真实标本会因物种和状态有所差异。',
   cursor: '游标',
   nearest: '最接近的物体',
   list: '全部物体',

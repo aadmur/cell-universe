@@ -47,6 +47,15 @@ export function toon(color: number, opts: ToonOptions = {}): THREE.MeshToonMater
     },
     theater,
   } satisfies MatTheme;
+  // Emission falls to zero in paper mode. At grazing angles the same
+  // programmed pigment feeds the theater's bloom pass.
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float edgeLight = pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.), 2.5);
+      outgoingLight += edgeLight * totalEmissiveRadiance * 3.1;
+      #include <opaque_fragment>
+    `);
+  };
   // 带自发光的材质多半有闪烁动画，交给运行时按主题统一重算强度。
   if (opts.emissive !== undefined) trackPulse(material);
   return material;

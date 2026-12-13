@@ -37,7 +37,7 @@ export function buildGranumStack(discs: number): { group: THREE.Group; update(t:
   const discMat = toon(COLORS.granum, {
     emissive: COLORS.butter,
     emissiveIntensity: 1,
-    theater: { emissiveIntensity: 1.1 },
+    theater: { emissive:0x50ffc4,emissiveIntensity: 2.2 },
   });
   const discsMesh = new THREE.InstancedMesh(discGeo, discMat, discs);
   const faces = new THREE.InstancedMesh(
@@ -88,7 +88,7 @@ export function buildGranumStack(discs: number): { group: THREE.Group; update(t:
     update(t: number) {
       // 受光闪烁：整摞类囊体随光斑明暗起伏。
       const flicker = 0.5 + 0.5 * Math.sin(t * 3.1);
-      discMat.userData.pulse = 0.05 + 0.32 * flicker * flicker;
+      discMat.userData.pulse = 0.14 + 0.27 * flicker * flicker;
     },
   };
 }
@@ -143,7 +143,8 @@ export function buildChloroplastModel(): ChloroplastModel {
   const thetaStart = Math.acos(Y0 / B);
   const shellGeo = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, thetaStart, Math.PI - thetaStart);
   shellGeo.scale(A, B, C);
-  const shell = new THREE.Mesh(uvWorld(shellGeo, 14, 6), toon(COLORS.leaf));
+  const shell = new THREE.Mesh(uvWorld(shellGeo, 14, 6), toon(COLORS.leaf,
+    {theater:{color:0x0b384b,emissive:0x12ceac,emissiveIntensity:.34}}));
   addOutline(shell, 0.045);
   group.add(shell);
 
@@ -151,7 +152,9 @@ export function buildChloroplastModel(): ChloroplastModel {
   const flat = (geo: THREE.BufferGeometry, color: number, lift: number) => {
     geo.rotateX(-Math.PI / 2);
     geo.scale(A * k, 1, C * k);
-    const mesh = new THREE.Mesh(geo, toon(color));
+    const mesh = new THREE.Mesh(geo, toon(color,{theater:color===COLORS.stroma?
+      {color:0x062239,emissive:0x0b6071,emissiveIntensity:.39}:
+      {color:0x1b8065,emissive:color===COLORS.granum?0x44ffe4:0x70edac,emissiveIntensity:color===COLORS.leaf?.32:1.18}}));
     mesh.position.y = Y0 + lift;
     group.add(mesh);
   };
@@ -169,7 +172,7 @@ export function buildChloroplastModel(): ChloroplastModel {
     group.add(stack.group);
     stacks.push({ stack, base, top: stack.group.position.clone() });
   }
-  const lamellaHeights = [0.06, 0.14, 0.22];
+  const lamellaHeights = [Y0+.04,Y0+.09,Y0+.14];
   for (let i = 0; i < stacks.length - 1; i++) {
     group.add(buildLamella(stacks[i].base, stacks[i + 1].base, lamellaHeights));
   }
@@ -179,7 +182,7 @@ export function buildChloroplastModel(): ChloroplastModel {
     [1.55, 0.8, 0.2],
     [-1.9, -0.2, 0.14],
   ]) {
-    const dna = new THREE.Mesh(new THREE.TorusGeometry(r, 0.03, 8, 28), toon(COLORS.coral));
+    const dna = new THREE.Mesh(new THREE.TorusGeometry(r, 0.03, 8, 28), toon(COLORS.coral,{theater:{emissiveIntensity:1.35}}));
     dna.rotation.x = Math.PI / 2;
     dna.position.set(x, Y0 + 0.035, z);
     addOutline(dna, 0.02);
@@ -198,7 +201,7 @@ export function buildChloroplastModel(): ChloroplastModel {
       x = (rand() * 2 - 1) * A * k * 0.9;
       z = (rand() * 2 - 1) * C * k * 0.9;
     } while ((x / (A * k)) ** 2 + (z / (C * k)) ** 2 > 0.8);
-    mat4.makeTranslation(x, Y0 + 0.03, z);
+    mat4.makeTranslation(i?x:-.42, Y0 + 0.03, i?z:.85);
     ribosomes.setMatrixAt(i, mat4);
   }
   ribosomes.instanceMatrix.needsUpdate = true;
@@ -209,7 +212,8 @@ export function buildChloroplastModel(): ChloroplastModel {
     [-1.3, 0.78],
     [0.9, -0.85],
   ]) {
-    const grain = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), toon(COLORS.card));
+    const grain = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), toon(COLORS.card,
+      {theater:{color:0x8e92ed,emissive:0x939bff,emissiveIntensity:.56}}));
     grain.scale.set(0.4, 0.17, 0.27);
     grain.position.set(x, Y0 + 0.1, z);
     addOutline(grain, 0.03);

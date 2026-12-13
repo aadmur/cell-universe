@@ -17,6 +17,7 @@ import { site } from '../../content/site';
 import { useAppStore, type QualitySetting } from '../../store/useAppStore';
 import { play } from '../../lib/sound';
 import { useDialog } from '../../lib/useDialog';
+import {BackToTop} from './Chrome';
 
 const QUALITY_OPTIONS: Array<{ id: QualitySetting; label: string }> = [
   { id: 'auto', label: site.ui.qualityAuto },
@@ -83,6 +84,7 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
           </nav>
 
           <div className="top-tools flex items-center">
+            <BackToTop compact/>
             <button
               type="button"
               onClick={onOpenSearch}

@@ -22,7 +22,8 @@ export function buildMitochondrialMembrane(): MembraneModel {
 
   const complexPositions = [-15, -8, 0, 8];
   const colors = [COLORS.leaf, COLORS.er, COLORS.lavender, COLORS.mint];
-  complexPositions.forEach((x, i) => group.add(membraneComplex(x, colors[i])));
+  const proteins=complexPositions.map((x,i)=>membraneComplex(x,colors[i]));
+  group.add(...proteins);
   const synthase = atpSynthase(16);
   group.add(synthase.group);
 
@@ -40,7 +41,7 @@ export function buildMitochondrialMembrane(): MembraneModel {
     color: COLORS.mint, count: 3, speed: 0.18, steps: [1], radius: 0.48,
   }));
   add(particleFlow({
-    points: [[-15, 0.4, 1.7], [-11.5, 0.4, 1.7], [-8, 0.4, 1.7],
+    points: [[-15, 0.4, 1.7], [-11.5, 0.4, 1.7], [-8, 0.4, 2.25],
       [-4, 0.4, 1.7], [0, 0.4, 1.7], [4, 2.2, 1.5], [8, 0.4, 1.7]],
     color: COLORS.coral, count: 9, speed: 0.13, steps: [1, 2], radius: 0.36,
     glow: true, trail: true,
@@ -92,6 +93,7 @@ export function buildMitochondrialMembrane(): MembraneModel {
         flow.update(time, emphasis);
       }
       lipids.update(time);
+      proteins.forEach((protein,i)=>protein.position.x=complexPositions[i]+.15*Math.sin(time*.7+i));
       synthase.update(time);
     },
   };

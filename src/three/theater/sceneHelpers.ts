@@ -121,13 +121,13 @@ export function atpSynthase(x: number): { group: THREE.Group; update(time: numbe
   const group = new THREE.Group();
   group.position.x = x;
   const rotor = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2.8, 24), toon(COLORS.butter));
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(.88,.88,2.8,24), toon(COLORS.butter));
   addOutline(base, 0.14);
   group.add(base);
   for (let i = 0; i < 10; i++) {
     const angle = i / 10 * Math.PI * 2;
-    const subunit = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 3, 7), toon(COLORS.coral));
-    subunit.position.set(Math.cos(angle) * 0.9, 0, Math.sin(angle) * 0.9);
+    const subunit = new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,3,10), toon(i===0?COLORS.mint:COLORS.coral));
+    subunit.position.set(Math.cos(angle)*1.19,0,Math.sin(angle)*1.19);
     rotor.add(subunit);
   }
   const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 2.3, 12), toon(COLORS.butter));
@@ -150,7 +150,7 @@ export function atpSynthase(x: number): { group: THREE.Group; update(time: numbe
   return { group, update(time) { rotor.rotation.y = time * 1.8; } };
 }
 
-/** 与 two membranes 一致的磷脂双分子层，使用实例控制绘制开销。 */
+/** 双层磷脂的亲水头和成对的尾。两个实例网格共享同一条波。 */
 export function phospholipids(width = 44): { group: THREE.Group; update(time: number): void } {
   const group = new THREE.Group();
   const count = Math.round(width);
@@ -159,14 +159,28 @@ export function phospholipids(width = 44): { group: THREE.Group; update(time: nu
     toon(COLORS.coral),
     count * 2,
   );
+  const tails=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.06,.66,6),
+    toon(COLORS.lavender),count*4);
   const matrix = new THREE.Matrix4();
-  for (let i = 0; i < count; i++) {
-    for (let side = 0; side < 2; side++) {
-      matrix.makeTranslation(-width / 2 + i + 0.5, side ? -0.95 : 0.95, 1.25);
-      heads.setMatrixAt(i * 2 + side, matrix);
+  function update(time:number){
+    for(let i=0;i<count;i++){
+      const x=i+.5-width/2;
+      const wave=.08*Math.sin(time*1.4+i*.62);
+      for(let s=0;s<2;s++){
+        const sign=s?1:-1;
+        heads.setMatrixAt(2*i+s,matrix.makeTranslation(x,sign*.95+wave,1.31));
+        for(let k=0;k<2;k++){
+          const d=k?1:-1;
+          matrix.makeRotationZ(sign*d*.16+wave);
+          matrix.setPosition(x+d*.12,sign*.47+wave,1.31);
+          tails.setMatrixAt(4*i+s*2+k,matrix);
+        }
+      }
     }
+    tails.instanceMatrix.needsUpdate=true;
+    heads.instanceMatrix.needsUpdate=true;
   }
-  heads.instanceMatrix.needsUpdate = true;
-  group.add(heads);
-  return { group, update(time) { group.position.y = Math.sin(time * 0.6) * 0.025; } };
+  update(0);
+  group.add(heads,tails);
+  return {group,update};
 }

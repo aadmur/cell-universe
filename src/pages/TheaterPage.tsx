@@ -31,6 +31,7 @@ export default function TheaterPage() {
   const [activeStep, setActiveStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [labelsOn, setLabelsOn] = useState(true);
+  const [focus,setFocus]=useState('');
   const [stepProgress, setStepProgress] = useState(0);
   const reduced = useReducedMotion();
   const sound = useAppStore(state => state.sound);
@@ -39,6 +40,7 @@ export default function TheaterPage() {
   const current = activeStep > 0 ? meta.membraneSteps[activeStep - 1] : undefined;
 
   useEffect(() => {
+    setFocus('');
     setActiveStep(0);
     setStepProgress(0);
     setPlaying(playOnEntry.current && view==='membrane');
@@ -172,7 +174,7 @@ export default function TheaterPage() {
             {playing ? <Pause size={15} /> : <Play size={15} />}{playing ? '暂停' : '播放'}
           </button>
         </div>
-        <TheaterStage meta={meta} view={view} activeStep={activeStep}
+        <TheaterStage meta={meta} view={view} activeStep={activeStep} focus={focus} onFocus={setFocus}
           time={view==='membrane'?(Math.max(0,activeStep-1)+stepProgress)*STEP_DURATION:undefined}
           playing={playing} labelsOn={labelsOn} onSelectStep={selectStep} />
         {view === 'membrane' && <div className="theater-steps" aria-label="膜内全部分镜">
@@ -197,7 +199,9 @@ export default function TheaterPage() {
           <h3><BookOpenCheck size={15} />分镜考点</h3>
           <ul>{current.exam.map(point => <li key={point}>{point}</li>)}</ul>
         </section> : view === 'organelle' && <ul className="theater-organelle-list">
-          {meta.labels.map(label => <li key={label.id}>{label.text}</li>)}
+          {meta.labels.map(label => <li key={label.id}><button type="button"
+            onClick={()=>setFocus(focus===label.id?'':label.id)} aria-pressed={focus===label.id}
+            aria-label={'聚焦'+label.text}>{label.text}</button></li>)}
         </ul>}
         <Link className="theater-process-link"
           to={meta.id === 'chloroplast' ? '/processes/photosynthesis' : '/processes/respiration'}>

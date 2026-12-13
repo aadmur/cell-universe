@@ -14,17 +14,21 @@ function itemCode(item: ScaleItem): string {
 
 export function ScaleExplorer() {
   const [cursor, setCursor] = useState(Math.log10(40000));
+  const [chosen,setChosen]=useState('');
   const cursorNm = 10 ** cursor;
   const nearest = useMemo(
     () => orderedItems.reduce((best, item) => {
       const itemDistance = Math.abs(Math.log10(item.nm) - cursor);
       const bestDistance = Math.abs(Math.log10(best.nm) - cursor);
-      return itemDistance < bestDistance ? item : best;
+      return itemDistance < bestDistance || (itemDistance===bestDistance && item.id===chosen) ? item : best;
     }, orderedItems[0]),
-    [cursor],
+    [cursor,chosen],
   );
 
-  const selectItem = (item: ScaleItem) => setCursor(Math.log10(item.nm));
+  const selectItem = (item: ScaleItem) => {
+    setChosen(item.id);
+    setCursor(Math.log10(item.nm));
+  };
   const nudge = (amount: number) => setCursor((value) => Math.min(MAX_LOG, Math.max(MIN_LOG, value + amount)));
 
   return (
@@ -125,8 +129,8 @@ export function ScaleExplorer() {
           <p className="scale-nearest__note">{nearest.note}</p>
         </div>
         <dl className="scale-nearest__measurements">
-          <div><dt>真实尺寸</dt><dd>{nearest.display}</dd></div>
-          <div><dt>纳米读数</dt><dd>{formatNm(nearest.nm)}</dd></div>
+          <div><dt>典型尺寸</dt><dd>{nearest.display}</dd></div>
+          <div><dt>纳米读数</dt><dd>{nearest.nm.toLocaleString('en-US')} nm</dd></div>
           <div><dt>采集类别</dt><dd>{nearest.kind}</dd></div>
           <div><dt>对数位置</dt><dd>{logPosition(nearest.nm).toFixed(1)}%</dd></div>
         </dl>

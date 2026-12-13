@@ -12,6 +12,8 @@ interface Props {
   time?:number;
   labelsOn: boolean;
   onSelectStep: (step: number) => void;
+  focus?:string;
+  onFocus?:(id:string)=>void;
 }
 
 function TheaterFallback({ meta, view }: { meta: TheaterMeta; view: Props['view'] }) {

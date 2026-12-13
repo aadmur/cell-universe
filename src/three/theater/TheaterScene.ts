@@ -19,6 +19,8 @@ export interface TheaterSceneProps {
   time?:number;
   labelsOn: boolean;
   onSelectStep: (step: number) => void;
+  focus?:string;
+  onFocus?:(id:string)=>void;
   onLost: () => void;
 }
 
@@ -36,6 +38,7 @@ export function createTheaterScene(
   let overviewRadius = 65;
   let previousView: TheaterSceneProps['view'] | null = null;
   let previousStep = -1;
+  let previousFocus:string|undefined;
   let membrane: MembraneModel;
   let organelle: { group: THREE.Group; update(time: number): void };
   let highlight: THREE.Mesh;
@@ -51,7 +54,7 @@ export function createTheaterScene(
     fov: 36,
     near: 0.1,
     far: 500,
-    orbit: { minRadius: 2.4, maxRadius: 160, panLimit: 28, onReset: () => applyCamera() },
+    orbit: { minRadius: .68, maxRadius: 160, panLimit: 28, onReset: reset },
     build(ctx) {
       const props = getProps();
       if (props.meta.id === 'chloroplast') {
@@ -69,6 +72,7 @@ export function createTheaterScene(
           id: `organelle-${label.id}`,
           text: label.text,
           anchor: new THREE.Vector3(...label.pos),
+          onClick:()=>getProps().onFocus?.(getProps().focus===label.id?'':label.id),
         });
         labelViews.set(`organelle-${label.id}`, 'organelle');
       }
@@ -114,7 +118,8 @@ export function createTheaterScene(
         applyCamera(ctx.stage);
         if(initial)ctx.orbit.snap();
       }
-      if (previousStep !== props.activeStep) {
+      if (previousStep !== props.activeStep || previousFocus!==props.focus) {
+        previousFocus=props.focus;
         previousStep = props.activeStep;
         applyCamera(ctx.stage);
       }
@@ -128,7 +133,7 @@ export function createTheaterScene(
       for (const [id, view] of labelViews) ctx.labels?.setHidden(id, view !== props.view);
       ctx.labels?.update(ctx.camera, ctx.width(), ctx.height(), {
         show: props.labelsOn && target===blend,
-        active: id => membraneLabelSteps.get(id)?.includes(props.activeStep) ?? false,
+        active: id => id==='organelle-'+props.focus || (membraneLabelSteps.get(id)?.includes(props.activeStep) ?? false),
         dim: id => props.activeStep > 0 && labelViews.get(id) === 'membrane' &&
           !(membraneLabelSteps.get(id)?.includes(props.activeStep) ?? false),
       });
@@ -148,10 +153,21 @@ export function createTheaterScene(
     onContextLost: () => getProps().onLost(),
   });
 
+  function reset(){
+    if(getProps().focus)getProps().onFocus?.('');
+    else applyCamera();
+  }
   function applyCamera(rig:Stage=stage): void {
-    const { view, activeStep } = getProps();
+    const { view, activeStep, meta, focus } = getProps();
     if (view === 'organelle') {
-      rig.orbit.setGoal({ theta: 0.2, phi: 0.87, radius: Math.max(7, (getProps().meta.id==="chloroplast"?3.25:5.65)/(Math.tan(rig.camera.fov*Math.PI/360)*rig.camera.aspect)), target: new THREE.Vector3(0, 0, 0) });
+      const detail=meta.labels.find(l=>l.id===focus);
+      const radius=Math.max(7,(meta.id==='chloroplast'?3.25:5.65)/(Math.tan(rig.camera.fov*Math.PI/360)*rig.camera.aspect));
+      const close=focus==='lumen'||focus==='ribo';
+      rig.orbit.setGoal({
+        theta:detail?-.15:.2, phi:focus==='lumen'?1.35:detail?1.02:.87,
+        radius:detail?Math.max(.88,radius*(close?.105:.26)):radius,
+        target:detail?new THREE.Vector3(...detail.pos):new THREE.Vector3()
+      });
     } else {
       const point = membrane.highlights[activeStep];
       const narrow = elements.container.clientWidth < 540;
@@ -172,11 +188,12 @@ export function createTheaterScene(
   stage.start();
   return {
     zoom(factor) { stage.orbit.zoom(factor); },
-    reset() { applyCamera(); },
+    reset,
     poster(){
       const {meta,view}=getProps();
       const membraneView=view==='membrane';
-      return saveStage(stage,meta.title,membraneView?'膜上分子机器':meta.short,
+      const subject=meta.labels.find(l=>l.id===getProps().focus)?.text??meta.short;
+      return saveStage(stage,meta.title,membraneView?'膜上分子机器':subject,
         membraneView? 2.25:meta.id==='chloroplast'?1000:2000/9);
     },
     dispose() { stage.dispose();releaseScope('outer');releaseScope('inner') },

@@ -76,7 +76,7 @@ const HERO_TILT = 0.22;
 
 /** 每站的相机角度：theta 为方位角，phi 为与竖直方向的夹角。 */
 const CAMERA_KEYS: Array<{ d: number; theta: number; phi: number }> = [
-  [0.13,1.52],[0.3,.78],[0.25,1.15],[-.29,.69],[.1,.85],[.18,1.08],[0,1.5]
+  [0.13,1.52],[0.3,.78],[0.25,1.15],[-.29,.69],[.1,.85],[.18,1.08],[.21,1.27]
 ].map(([theta,phi],i)=>({d:stopDepth(journey.stops[i]),theta,phi}));
 
 /** 层与层之间的交接深度：在这里粒子最浓。 */
@@ -374,16 +374,16 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
           holder.add(membrane.group);
           // 翻过来：基质在上，类囊体腔在下，与基粒顶面圆盘一致。
           membrane.group.rotation.z = Math.PI;
-          // Diagram units in the molecular layer are intentionally expanded.
+          // Same calibration as the theater: a 2.2-unit membrane is about 5 nm.
           addLayer(ctx, {
             id: 'molecule',
             group: holder,
-            metersPerUnit: 1e-9,
+            metersPerUnit: 2.25e-9,
             focus: new THREE.Vector3(),
             range: [6.92,7.26,99,100],
             materials: [],
             update: (t) => membrane.update(t, 4),
-            look: new THREE.Vector3(0, 0, 0),
+            look: new THREE.Vector3(-10.2,1,0),
           });
           stage.refreshTheme();
         } catch (err) {
@@ -432,7 +432,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
             lookTarget.add(tmp);
           }
         } else if (layer.look && layer.id === 'molecule') {
-          tmp.copy(layer.look).multiplyScalar(scale);
+          tmp.copy(layer.look).multiplyScalar(scale*smooth(7.12,7.5,depth));
           lookTarget.add(tmp);
         }
       }
