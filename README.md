@@ -11,6 +11,8 @@
 - 学习记录位于本机浏览器。教室支持导入导出，清除浏览器数据前请备份。
 - `npm test` 运行生产构建与 Playwright 检查。可通过环境变量 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定浏览器。
 
+构建时设置 `SITE_URL` 可写入带公开域名的社交分享图片地址。首次加载使用本项目 WebGL 场景生成的静态预览，交互就绪后由实时三维画布接管。运行开发服务后执行 `node test/printAssets.mjs` 可重新生成首帧预览、安装图标和分享海报。
+
 ## 课程与图形
 
 - `src/content` 按章节组织，保留了本地原版讲义 `original.ts` 供逐条核对。
@@ -21,4 +23,4 @@
 ## 科学核对
 
 [玉米叶肉和维管束鞘的排列](https://pmc.ncbi.nlm.nih.gov/articles/PMC6679360/) · [叶绿体类囊体及 ATP 合酶头部的尺寸](https://pmc.ncbi.nlm.nih.gov/articles/PMC2879734/) · [ATP 合酶转子与定子](https://pmc.ncbi.nlm.nih.gov/articles/PMC9447477/)
-
+ · [质体双层膜的演化](https://pmc.ncbi.nlm.nih.gov/articles/PMC3355759/)

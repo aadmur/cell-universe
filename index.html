@@ -12,15 +12,20 @@
     <meta property="og:title" content="走进植物细胞 · 宇宙版" />
     <meta property="og:description" content="一条从叶片到分子机器的连续缩放微观世界长镜头。" />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/og-cell.svg" />
+    <meta property="og:image" content="/og-cell.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='7' fill='%23FFD66B' stroke='%231E1B3A' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%236FD3B8' stroke='%231E1B3A' stroke-width='2.5'/%3E%3C/svg%3E"
-    />
+    <link rel="icon" href="/tree.svg" />
+    <style>
+      html{margin:0;background:var(--c-paper,#faf4e8);color:var(--c-ink,#1e1b3a)}body{margin:0}
+      .first-plate{min-height:95vh;display:grid;place-content:center;text-align:center}
+      .first-plate img{width:min(83vw,730px);max-height:68vh;object-fit:contain}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="first-plate">
+      <img src="/first-frame.webp" fetchpriority="high" alt="明亮的植物细胞剖面，中央大液泡被细胞核、叶绿体和线粒体环绕" />
+      <b>细胞世界树　·　走进植物细胞</b>
+    </div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

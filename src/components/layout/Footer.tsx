@@ -42,7 +42,7 @@ export function Footer() {
           </ul>
           <button
             type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'auto' })}
             className="riso-pill ink-press mt-4 inline-flex min-h-[44px] items-center gap-1.5 bg-card px-3 text-xs font-semibold lg:min-h-0 lg:py-1.5"
           >
             <ArrowUp className="h-3.5 w-3.5" />

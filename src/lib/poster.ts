@@ -111,7 +111,7 @@ export async function exportPoster(options: PosterOptions): Promise<void> {
 
   // 比例尺
   const barY = PLATE_Y + PLATE + 110;
-  const barW = Math.min(PLATE, Math.max(120, options.barPx));
+  const barW = options.barPx;
   ctx.fillStyle = palette.ink;
   ctx.fillRect(PLATE_X, barY, barW, 18);
   ctx.fillRect(PLATE_X, barY - 22, 8, 62);

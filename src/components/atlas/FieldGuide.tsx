@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import {ScaleBar} from '../ScaleBar';
+import {useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Crosshair, Eye, RotateCcw, Search, X } from 'lucide-react';
 import { FUNCTION_TAGS, structures } from '../../content/atlas';
@@ -64,7 +65,7 @@ function GuideCard({
       <button
         type="button"
         className="atlas-card__figure"
-        onClick={() => onFocus(structure.id)}
+        onClick={() => window.innerWidth<1050?onInspect(structure.id):onFocus(structure.id)}
         aria-label={`在三维标本中定位${structure.name}`}
         aria-pressed={active}
       >
@@ -93,6 +94,7 @@ function GuideCard({
           ))}
         </dl>
 
+        <ScaleBar metric={structure.size} also={[]}/>
         <section className="atlas-card__exam" aria-label={`${structure.short}高考考点`}>
           <h4>高考考点 / FIELD NOTES</h4>
           <ol>
@@ -134,6 +136,23 @@ export function FieldGuide({ activeId, onFocus, onInspect }: FieldGuideProps) {
     [normalized, tag],
   );
 
+  useEffect(()=>{
+    let timer=0;
+    const follow=()=>{
+      if(window.innerWidth<1050 || document.documentElement.dataset.motion==='off')return;
+      clearTimeout(timer);
+      timer=window.setTimeout(()=>{
+        const mid=window.innerHeight*.52;
+        const selected=filtered.find(item=>{
+          const rect=document.getElementById('atlas-card-'+item.id)?.getBoundingClientRect();
+          return rect && rect.top<=mid && rect.bottom>mid;
+        });
+        if(selected&&selected.id!==activeId)onFocus(selected.id);
+      },130);
+    };
+    window.addEventListener('scroll',follow,{passive:true});
+    return ()=>{clearTimeout(timer);window.removeEventListener('scroll',follow)};
+  },[filtered,onFocus,activeId]);
   const reset = () => {
     setQuery('');
     setTag('全部');

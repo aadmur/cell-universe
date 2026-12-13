@@ -34,7 +34,7 @@ export function applySeo(pathname: string, ogImage?: string): void {
   setMeta('name', 'twitter:card', 'summary_large_image');
   setMeta('name', 'twitter:title', meta.title);
   setMeta('name', 'twitter:description', meta.description);
-  const image = ogImage ?? ogImageCache;
+  const image = ogImage ?? ogImageCache ?? new URL('/og-cell.png',location.origin).href;
   if (image) {
     setMeta('property', 'og:image', image);
     setMeta('name', 'twitter:image', image);

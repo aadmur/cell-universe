@@ -1,3 +1,6 @@
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {seo,site} from './src/content/site';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -8,9 +11,36 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name:'chapter-heads',
+      apply:'build',
+      writeBundle(options){
+        const out=options.dir!;
+        const shell=readFileSync(join(out,'index.html'),'utf8');
+        const image=(process.env.SITE_URL?.replace(/\/$/,'')??'')+'/og-cell.png';
+        const escape=(v:string)=>v.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
+        for(const [slug,{title,description}] of Object.entries(seo)){
+          const dir=join(out,slug);
+          mkdirSync(dir,{recursive:true});
+          const data={'@context':'https://schema.org','@type':'LearningResource',name:title,description,image,
+            inLanguage:'zh-CN',isAccessibleForFree:true,educationalLevel:'高中生物学',
+            provider:{'@type':'Organization',name:site.brand}};
+          const tags=[
+            '<title>'+escape(title)+'</title>',
+            ...Object.entries({'description':description,'og:title':title,'og:description':description,
+              'og:image':image,'og:type':'website','twitter:card':'summary_large_image','twitter:title':title,
+              'twitter:description':description,'twitter:image':image}).map(([k,v])=>
+              '<meta '+(k.startsWith('og:')?'property':'name')+'="'+k+'" content="'+escape(v)+'" />'),
+            '<script type="application/ld+json" id="ld-json">'+JSON.stringify(data)+'</script>'
+          ];
+          const html=shell.replace(/<title>[\s\S]*?<meta name="twitter:card"[^>]*>/,tags.join('\n')+'<meta name="theme-color" content="#FAF4E8"/>');
+          writeFileSync(join(dir,'index.html'),html);
+        }
+      }
+    },
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['pwa-icon.svg', 'og-cell.svg'],
+      includeAssets: ['tree.svg','tree-192.png','tree-512.png','first-frame.webp'],
       manifest: {
         name: '走进植物细胞 · 宇宙版',
         short_name: '细胞世界树',
@@ -22,13 +52,14 @@ export default defineConfig({
         background_color: '#FAF4E8',
         theme_color: '#FAF4E8',
         icons: [
-          { src: '/pwa-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          {src:'/tree-192.png',sizes:'192x192',type:'image/png'},
+          {src:'/tree-512.png',sizes:'512x512',type:'image/png'},
           { src: '/pwa-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
         ],
       },
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,woff2,webp,png}'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         cleanupOutdatedCaches: true,
       },

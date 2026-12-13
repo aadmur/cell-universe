@@ -5,7 +5,7 @@ import type { TheaterMeta } from '../../content/theaters';
 import { Stage } from '../runtime';
 import { buildChloroplastModel } from '../layers/chloroplast';
 import { buildThylakoid } from '../layers/thylakoid';
-import { addOutline, toon } from '../materials';
+import { addOutline, toon, prepareFade, setFade, withScope, releaseScope } from '../materials';
 import { COLORS } from '../palette';
 import { buildMitochondrionTheater } from './Mitochondrion';
 import { buildMitochondrialMembrane } from './MitochondrialMembrane';
@@ -39,6 +39,8 @@ export function createTheaterScene(
   let membrane: MembraneModel;
   let organelle: { group: THREE.Group; update(time: number): void };
   let highlight: THREE.Mesh;
+  let blend=getProps().view==='membrane'?1:0;
+  let shellPaint:THREE.Material[]=[],machinePaint:THREE.Material[]=[];
   const labelViews = new Map<string, 'organelle' | 'membrane'>();
   const membraneLabelSteps = new Map<string, number[]>();
 
@@ -53,12 +55,14 @@ export function createTheaterScene(
     build(ctx) {
       const props = getProps();
       if (props.meta.id === 'chloroplast') {
-        organelle = buildChloroplastModel();
-        membrane = buildThylakoid({ calvin: true });
+        organelle = withScope('outer',buildChloroplastModel);
+        membrane = withScope('inner',()=>buildThylakoid({calvin:true}));
       } else {
-        organelle = buildMitochondrionTheater();
-        membrane = buildMitochondrialMembrane();
+        organelle = withScope('outer',buildMitochondrionTheater);
+        membrane = withScope('inner',buildMitochondrialMembrane);
       }
+      shellPaint=prepareFade(organelle.group);
+      machinePaint=prepareFade(membrane.group);
       ctx.scene.add(organelle.group, membrane.group);
       for (const label of props.meta.labels) {
         ctx.labels?.add({
@@ -92,8 +96,15 @@ export function createTheaterScene(
       const props = getProps();
       if(props.time!==undefined) localTime=props.time;
       else if (props.playing && !ctx.reduced()) localTime += dt;
-      organelle.group.visible = props.view === 'organelle';
-      membrane.group.visible = props.view === 'membrane';
+      const target=props.view==='organelle'?0:1;
+      blend=ctx.reduced()?target:THREE.MathUtils.clamp(blend+(target?1:-1)*dt/.68,0,1);
+      const amount=blend*blend*(3-2*blend);
+      organelle.group.visible=amount<1;
+      membrane.group.visible=amount>0;
+      organelle.group.scale.setScalar(1+amount*10);
+      membrane.group.scale.setScalar(.075+.925*amount);
+      setFade(shellPaint,1-amount);
+      setFade(machinePaint,amount);
       if(organelle.group.visible)organelle.update(localTime);
       if(membrane.group.visible)membrane.update(localTime, props.activeStep);
       if (previousView !== props.view) {
@@ -116,7 +127,7 @@ export function createTheaterScene(
       }
       for (const [id, view] of labelViews) ctx.labels?.setHidden(id, view !== props.view);
       ctx.labels?.update(ctx.camera, ctx.width(), ctx.height(), {
-        show: props.labelsOn,
+        show: props.labelsOn && target===blend,
         active: id => membraneLabelSteps.get(id)?.includes(props.activeStep) ?? false,
         dim: id => props.activeStep > 0 && labelViews.get(id) === 'membrane' &&
           !(membraneLabelSteps.get(id)?.includes(props.activeStep) ?? false),
@@ -168,6 +179,6 @@ export function createTheaterScene(
       return saveStage(stage,meta.title,membraneView?'膜上分子机器':meta.short,
         membraneView? 2.25:meta.id==='chloroplast'?1000:2000/9);
     },
-    dispose() { stage.dispose(); },
+    dispose() { stage.dispose();releaseScope('outer');releaseScope('inner') },
   };
 }

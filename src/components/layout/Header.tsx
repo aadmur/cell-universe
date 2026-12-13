@@ -183,6 +183,8 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
                   <span className="mt-1 block text-xs leading-relaxed text-ink/75">{chapter.desc}</span>
                 </NavLink>
               ))}
+              <Link to="/scale" className="riso-card block min-h-[44px] p-3">尺度宇宙</Link>
+              <Link to="/theater/mitochondrion" className="riso-card block min-h-[44px] p-3">线粒体剧场</Link>
             </nav>
 
             <div className="riso-card space-y-3 p-3">

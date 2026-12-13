@@ -21,7 +21,7 @@ export function ratioLabel(nm: number): string {
       : raw >= 100
         ? Math.round(raw / 10) * 10
         : Math.max(1, Math.round(raw));
-  return `${content.guide.ratioPrefix} 1/${nice}`;
+  return `${content.guide.ratioPrefix} 1/${nice.toLocaleString('en-US')}`;
 }
 
 export function ScaleBar({ metric, also }: { metric: ScaleMetric; also: ScaleMetric[] }) {

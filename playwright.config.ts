@@ -18,7 +18,7 @@ export default defineConfig({
     headless: true,
     launchOptions: {
       executablePath,
-      args: ['--disable-dev-shm-usage'],
+      args: ['--disable-dev-shm-usage','--enable-unsafe-swiftshader'],
     },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',

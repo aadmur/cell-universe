@@ -136,9 +136,12 @@ export function PigmentLab({ onReportData }: LabComponentProps) {
       <div className="lab-visual lab-visual--pigment">
         {action&&<p className="px-4 pt-3 text-sm font-semibold" aria-live="polite">{action.hint}，也可使用下方操作按钮。</p>}
         <svg viewBox="0 0 720 410" role="img"
+          style={{userSelect:'none'}}
+          onDragStart={event=>event.preventDefault()}
           onPointerDown={event=>{
             const p=svgPoint(event);
             if(!p||!action||Math.hypot(p.x-action.start[0],p.y-action.start[1])>76)return;
+            event.preventDefault();
             event.currentTarget.setPointerCapture(event.pointerId);
             setDrag({x:p.x,y:p.y});
           }}

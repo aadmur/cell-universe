@@ -1,3 +1,5 @@
+import {processes} from './processes';
+import {labs} from './labs';
 /** 全站信息：品牌、章节导航、页脚、每章 SEO。 */
 
 export interface Chapter {
@@ -78,7 +80,7 @@ export const site = {
   footer: {
     disclaimer:
       '本站是简化教学模型：比例尺上的数值来自教科书，模型中的大小、距离与速度为了看清而放大或放慢。所有简化都在对应位置标注。',
-    credit: '细胞世界树 · 全部三维资产与图表均为本项目程序化生成',
+    credit: '© 细胞世界树 · 全部三维资产与图表均为本项目程序化生成',
     accuracy: '科学准确性承诺',
     accuracyItems: [
       '高等植物细胞不出现溶酶体与中心粒。',
@@ -135,6 +137,8 @@ const base = site.title;
 
 /** 每章独立的 title / description，用于文档头与 OG / Twitter Card。 */
 export const seo: Record<string, SeoMeta> = {
+  ...Object.fromEntries(processes.map(({meta})=>['/processes/'+meta.id,{title:meta.title+'｜'+base,description:meta.lede}])),
+  ...Object.fromEntries(labs.map(lab=>['/lab/'+lab.id,{title:lab.title+'｜'+base,description:lab.purpose}])),
   '/': {
     title: `${base}｜从叶片到分子的十的次方之旅`,
     description:
@@ -183,6 +187,7 @@ export const seo: Record<string, SeoMeta> = {
 };
 
 export function seoFor(pathname: string): SeoMeta {
+  pathname=pathname.replace(/\/$/,'')||'/';
   if (seo[pathname]) return seo[pathname];
   const hit = Object.keys(seo)
     .filter((key) => key !== '/' && pathname.startsWith(key))

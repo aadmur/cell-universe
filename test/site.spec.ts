@@ -6,8 +6,18 @@ const routes = [
   '/scale',
   '/theater/chloroplast',
   '/theater/mitochondrion',
+  '/theater/chloroplast?view=membrane',
+  '/theater/mitochondrion?view=membrane',
   '/processes/photosynthesis',
+  '/processes/respiration',
+  '/processes/protein',
   '/processes/mitosis',
+  '/processes/water',
+  '/processes/plasmolysis',
+  '/processes/photorespiration',
+  '/processes/streaming',
+  '/lab/mitosis',
+  '/lab/plasmolysis',
   '/lab/pigment',
   '/lab/photosynthesis',
   '/exam',
@@ -18,7 +28,7 @@ async function inspectRoutes(page: Page, width: number, height: number): Promise
   await page.setViewportSize({ width, height });
   const errors: string[] = [];
   const onConsole = (message: { type(): string; text(): string }) => {
-    if (message.type() === 'error') errors.push(message.text());
+    if (message.type() === 'error'||/GL_INVALID|Shader Error|3D 舞台无法初始化/.test(message.text())) errors.push(message.text());
   };
   const onPageError = (error: Error) => errors.push(error.message);
   page.on('console', onConsole);
@@ -34,6 +44,10 @@ async function inspectRoutes(page: Page, width: number, height: number): Promise
     }));
     expect(dimensions.scroll, `${width}px ${route} 不应水平溢出`).toBeLessThanOrEqual(dimensions.client + 1);
     expect(errors, `${width}px ${route} 不应出现控制台错误`).toEqual([]);
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content',/og-cell.png/);
+    const ld = JSON.parse((await page.locator('#ld-json').textContent())!);
+    expect(ld['@type']).toBe('LearningResource');
+    expect(ld.name).toBe(await page.title());
     const text = await page.locator('body').innerText();
     expect(text, `${route} 不应显示四位年份`).not.toMatch(/(?<!\d)(?:19|20)\d{2}(?!\d)/);
   }

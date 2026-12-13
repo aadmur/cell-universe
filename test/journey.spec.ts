@@ -1,0 +1,103 @@
+import {test,expect} from '@playwright/test';
+import {journey} from '../src/content/journey';
+import {readFile} from 'node:fs/promises';
+import {seo} from '../src/content/site';
+
+test('所有章节在执行脚本前已提供独立的元信息',async()=>{
+  for(const [url,meta] of Object.entries(seo)){
+    const html=await readFile('dist'+url+'/index.html','utf8');
+    expect(html).toContain('<title>'+meta.title+'</title>');
+    expect(html).toContain('name="twitter:image"');
+    expect(html).toContain('property="og:image"');
+    expect(html).toContain('LearningResource');
+  }
+});
+
+test('七站都可直达，普通滚轮不劫持，剧场切换保留 WebGL 上下文',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:1024,height:730});
+  const errors:string[]=[];
+  page.on('console',m=>{if(m.type()==='error'||/GL_INVALID|3D 舞台无法初始化/.test(m.text()))errors.push(m.text())});
+  await page.goto('/');
+  const stage=page.locator('.lens canvas');
+  await expect(stage).toBeVisible();
+  await expect(page.locator('.landmark')).toHaveCount(5);
+  const old=await stage.elementHandle();
+  await stage.focus();
+  await stage.hover();
+  await page.mouse.wheel(0,250);
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(50);
+  for(const [i,stop] of journey.stops.entries()){
+    await page.locator('.station-track button').nth(i).click();
+    await expect(page.locator('.station-story h2')).toHaveText(stop.title);
+    await expect(page.locator('.scale-meter strong')).toHaveText(journey.hero.units[i]);
+    const nonEmpty=await stage.evaluate((canvas:HTMLCanvasElement)=>{
+      const out=document.createElement('canvas');
+      out.width=100;out.height=80;
+      const ctx=out.getContext('2d')!;
+      ctx.drawImage(canvas,0,0,100,80);
+      const pixels=ctx.getImageData(0,0,100,80).data;
+      let occupied=0;
+      for(let j=0;j<pixels.length;j+=4){
+        if(Math.abs(pixels[j]-250)+Math.abs(pixels[j+1]-244)+Math.abs(pixels[j+2]-232)>75)occupied++;
+      }
+      return occupied;
+    });
+    expect(nonEmpty,stop.title).toBeGreaterThan(75);
+  }
+  await page.getByRole('button',{name:'自由探索'}).click();
+  await expect(page.getByRole('slider',{name:'缩放深度'})).toBeVisible();
+  await stage.press('-');
+  await stage.press('Escape');
+  await page.getByRole('button',{name:/主题：孔版纸感/}).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','theater');
+  await page.waitForTimeout(500);
+  expect(await old!.evaluate(node=>node.isConnected)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('分裂环形导航、逐帧控制和两个分子舞台都能使用',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/processes/mitosis');
+  await page.locator('.cycle-ring').getByText('S',{exact:true}).click();
+  await expect(page.locator('.cycle-band p')).toContainText('核 DNA 复制');
+  await page.locator('.cycle-ring').getByText('细胞板',{exact:true}).click();
+  await expect(page.locator('.process-caption h2')).toContainText('细胞板');
+  for(const path of ['/processes/photosynthesis','/processes/respiration?step=4']){
+    await page.goto(path);
+    await expect(page.locator('.theater-stage canvas')).toBeVisible();
+    await expect(page.locator('.theater-fallback')).toHaveCount(0);
+    await page.getByRole('button',{name:'前进一帧'}).click();
+    await expect(page.locator('#process-progress')).not.toHaveValue('0');
+    await page.getByRole('button',{name:'切换至全流程示意图'}).click();
+    await expect(page.locator('.process-svg')).toBeVisible();
+  }
+});
+
+test('拖动执行色素实验，刷新后保留四条色带，导出包含实验数据',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/lab/pigment');
+  const svg=page.locator('.lab-visual--pigment svg').first();
+  await svg.scrollIntoViewIfNeeded();
+  for(let i=0;i<4;i++){
+    const handle=svg.locator('circle[r="27"]');
+    await expect(handle).toBeVisible();
+    const target=svg.locator('circle[r="42"]');
+    const from=(await handle.boundingBox())!;
+    const to=(await target.boundingBox())!;
+    await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
+    await page.mouse.down();
+    await page.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:6});
+    await page.mouse.up();
+    await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('pca-lab')!).state.pigment.stage)).toBeGreaterThan(i);
+  }
+  await expect(svg.locator('.lab-band')).toHaveCount(4);
+  await page.reload();
+  await expect(svg.locator('.lab-band')).toHaveCount(4);
+  await page.goto('/classroom#data');
+  const saved=page.waitForEvent('download');
+  await page.getByRole('button',{name:'导出学习数据'}).click();
+  const json=JSON.parse(await readFile(await (await saved).path(),'utf8'));
+  expect(json.data['pca-lab'].state.pigment.stage).toBe(5);
+  expect(json.data['pca-app'].state.visited).toContain('/lab/pigment');
+});

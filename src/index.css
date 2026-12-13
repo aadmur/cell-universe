@@ -486,3 +486,15 @@ html[data-motion=off] *,html[data-motion=off] *:before,html[data-motion=off] *:a
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-play-state:paused!important;transition:none!important}}
 @media(pointer:coarse){button,.pill-strip a,summary,.cell-label{min-height:44px;min-width:44px}}
 button[hidden]{display:none!important}
+/* Accent text uses darker printing inks than the large decorative fills. */
+html[data-theme=riso] :is(.text-leaf,.atlas-stage__en,.atlas-card__header p,.atlas-card__tags span,.process-caption__where,.process-theater-link,.scale-nearest__en,.scale-hero h1 span,.lab-hero__purpose strong,.lab-notebook__title,.lab-progress>div[data-done=true],.mitosis-feedback--correct,.theater-other,.theater-caption__where,.theater-process-link){color:#145f44}
+html[data-theme=riso] :is(.text-coral,.atlas-hero__footnote b,.atlas-guide__result>span,.atlas-compare__table tbody th button span,.lab-live--danger,.mitosis-feedback--wrong,.lab-step-mistake,.lab-observation--warning,.lab-button--danger){color:#992e28}
+html[data-teacher=true] main :is(p,li,dd,.process-caption__summary,.theater-caption__summary,.process-watch,.theater-exam li){font-size:clamp(17px,1.4vw,24px);line-height:1.65}
+html[data-teacher=true] :is(.process-keyboard,.process-nav,.journey-hints,.top-search,.process-visual__foot){display:none}
+@media(max-width:800px){
+  .process-nav:after,.pill-strip:after{position:sticky;right:0;content:'›';font-size:22px;align-self:center;padding-inline:5px;background:var(--c-paper);border-radius:50%;pointer-events:none}
+  main button:not([hidden]),.theater-stage-tools button,main a.riso-pill,main summary,main input[type=range]{min-height:44px;min-width:44px}
+  .theater-stage-tools button{height:44px;width:44px}
+  .journey-hints button{padding:0}
+}
+@media(max-width:410px){.journey .lens-tools button{min-width:44px}.journey .station-track button{min-width:82px}}

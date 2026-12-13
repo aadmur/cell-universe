@@ -15,6 +15,13 @@ export function AppEffects() {
   const markVisited = useAppStore((s) => s.markVisited);
   const location = useLocation();
   const first = useRef(true);
+  useEffect(()=>{
+    const query=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const apply=()=>{document.documentElement.dataset.motion=motion&&!query.matches?'on':'off'};
+    query.addEventListener('change',apply);
+    apply();
+    return ()=>query.removeEventListener('change',apply);
+  },[motion]);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -28,9 +35,7 @@ export function AppEffects() {
     };
   }, [theme]);
 
-  useEffect(() => {
-    document.documentElement.dataset.motion = motion ? 'on' : 'off';
-  }, [motion]);
+
 
   useEffect(() => {
     document.documentElement.dataset.teacher = teacher ? 'true' : 'false';
@@ -50,7 +55,15 @@ export function AppEffects() {
   useEffect(() => {
     applySeo(location.pathname);
     markVisited(location.pathname);
-    if (!location.hash) window.scrollTo({ top: 0, behavior: 'auto' });
+    if (!location.hash) window.scrollTo({top:0,behavior:'instant'});
+    else {
+      const anchor=decodeURIComponent(location.hash.slice(1));
+      const scroll=()=>document.getElementById(anchor)?.scrollIntoView({block:'start'});
+      const pending=new MutationObserver(()=>{if(document.getElementById(anchor)){scroll();pending.disconnect()}});
+      if(document.getElementById(anchor))scroll();
+      else pending.observe(document.body,{childList:true,subtree:true});
+      return ()=>pending.disconnect();
+    }
   }, [location.pathname, location.hash, markVisited]);
 
   useEffect(() => {
@@ -142,7 +155,7 @@ export function BackToTop() {
   return (
     <button
       type="button"
-      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      onClick={() => window.scrollTo({ top: 0, behavior: 'auto' })}
       aria-label={site.footer.backTop}
       className="riso-pill ink-press no-print fixed bottom-4 right-4 z-30 grid h-11 w-11 place-items-center bg-butter on-accent"
     >

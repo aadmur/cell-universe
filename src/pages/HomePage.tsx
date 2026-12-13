@@ -162,10 +162,11 @@ function JourneySection() {
     const stop = params.get('stop');
     const index = journey.stops.findIndex((s) => s.id === stop);
     if (index >= 0) {
+      skipFilm();
       useAppStore.getState().setFreeExplore(false);
       scrollToStop(index,false);
     }
-  }, [params, scrollToStop]);
+  }, [params, scrollToStop,skipFilm]);
 
   const jump = useCallback(
     (index: number) => {
@@ -204,6 +205,7 @@ function JourneySection() {
   }, [jump]);
 
   const zoom = useCallback((factor: number) => {
+    skipFilm();
     const s = useAppStore.getState();
     if (!s.freeExplore) {
       s.setJourneyDepth(hudRef.current.depth);
@@ -211,9 +213,10 @@ function JourneySection() {
     }
     s.setJourneyDepth(clamp(useAppStore.getState().journeyDepth - Math.log10(factor), DEPTH_MIN, DEPTH_MAX));
     play('zoom');
-  }, []);
+  }, [skipFilm]);
 
   const toggleFree = useCallback(() => {
+    skipFilm();
     const s = useAppStore.getState();
     if (s.freeExplore) {
       if(!hero || nearestStop(hudRef.current.depth)!==3) scrollToStop(nearestStop(hudRef.current.depth),false);
@@ -223,11 +226,11 @@ function JourneySection() {
       s.setFreeExplore(true);
     }
     play('tick');
-  }, [hero,scrollToStop]);
+  }, [hero,scrollToStop,skipFilm]);
 
   const poster = useCallback(async () => {
     const handle = sceneRef.current;
-    if (!handle) return;
+    if (!handle) {window.alert('当前显示静态剖面图，三维海报需要 WebGL 支持。');return}
     const image = handle.capture(2080, 2080);
     const measure = handle.measure(2080);
     const stop = journey.stops[nearestStop(hudRef.current.depth)];
@@ -293,7 +296,7 @@ function JourneySection() {
             {film && <button className="skip-film" onClick={skipFilm}><SkipForward size={15}/>{site.ui.skipIntro}</button>}
           </div>
           <JourneyHud hud={hud} stop={stop} stopIndex={stopIndex} free={free} depth={depth} labelsOn={labelsOn}
-            canReplay={!isReducedMotion()} onToggleFree={toggleFree} onZoom={zoom}
+            canReplay={!isReducedMotion()} onZoom={zoom}
             onDepth={d=>useAppStore.getState().setJourneyDepth(d)}
             onJump={jump} onToggleLabels={()=>setLabelsOn(v=>!v)}
             onReset={()=>trackRef.current?.querySelector('canvas')?.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))}

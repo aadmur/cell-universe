@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { COLORS } from './palette';
-import { toTheater, trackPulse, type MatTheme } from './theme';
+import { opacityFor, toTheater, trackPulse, type MatTheme } from './theme';
 import { getGradientMap, getGrainTexture } from './textures';
 
 export interface ToonOptions {
@@ -120,13 +120,19 @@ export function prepareFade(root: THREE.Object3D): THREE.Material[] {
   const materials = collectMaterials(root);
   for (const m of materials) {
     if (m.userData.noFade) continue;
-    m.alphaHash = true;
+    // Alpha-blended highlights already have a texture mask and a theme opacity.
+    m.userData.originalOpacity=m.opacity;
+    if(!m.transparent)m.alphaHash = true;
   }
   return materials;
 }
 
 export function setFade(materials: THREE.Material[], opacity: number): void {
-  for (const m of materials) m.opacity = opacity;
+  for (const m of materials) {
+    if(m.userData.noFade)continue;
+    m.userData.fade=opacity;
+    m.opacity=opacityFor(m,m.userData.mix??0)??(m.userData.originalOpacity??1)*opacity;
+  }
 }
 
 /** 释放作用域里的缓存材质。 */

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
+import {journey} from '../../content/journey';
 import { structures } from '../../content/atlas';
 import { labs } from '../../content/labs';
 import { processes } from '../../content/processes';
@@ -26,6 +27,9 @@ const BASE_ITEMS: PaletteItem[] = [
     to: c.to,
     keywords: `${c.label} ${c.short} ${c.desc}`,
   })),
+  {id:'scale',kind:'章节',title:'尺度宇宙',sub:'对数标尺',keywords:'尺度 大小 比例 纳米 微米',to:'/scale'},
+  {id:'mito',kind:'章节',title:'线粒体剧场',sub:'有氧呼吸',keywords:'电子传递 ATP 合酶',to:'/theater/mitochondrion'},
+  ...journey.stops.map(s=>({id:'stop-'+s.id,kind:'章节' as const,title:'十的次方 · '+s.title,sub:s.sizeDisplay,keywords:s.caption,to:'/?stop='+s.id})),
   ...structures.map((s) => ({
     id: `structure-${s.id}`,
     kind: '结构' as const,
@@ -79,7 +83,7 @@ async function loadExtra(): Promise<PaletteItem[]> {
       title: q.stem.length > 44 ? `${q.stem.slice(0, 44)}…` : q.stem,
       sub: `${quiz.TOPIC_LABELS[q.topic]} · ${quiz.TYPE_LABELS[q.type]}`,
       to: `/exam?q=${q.id}`,
-      keywords: `${q.stem} ${q.points.join(' ')}`,
+      keywords: `${q.id} ${q.stem} ${q.points.join(' ')}`,
     })),
     ...terms.map((t) => ({
       id: `term-${t.id}`,
@@ -123,7 +127,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       const bt = b.title.toLowerCase().includes(q) ? 0 : 1;
       return at - bt;
     });
-    return hits.slice(0, 14);
+    return hits;
   }, [query, extra]);
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DependencyList, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type DependencyList, type ReactNode } from 'react';
 import { cellDiagramMarkup, risoDiagramColors, theaterDiagramColors } from '../components/ui/cellDiagram';
 import { site } from '../content/site';
 import { useAppStore } from '../store/useAppStore';
@@ -33,7 +33,7 @@ export function useStage<T extends StageApi>(
   const apiRef = useRef<T | null>(null);
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
     const labelLayer = labelRef.current;
@@ -104,7 +104,7 @@ export function StageView({
       <canvas
         ref={canvasRef}
         className="cell-stage__canvas"
-        tabIndex={0}
+        tabIndex={failed?-1:0}
         role="img"
         aria-label={ariaLabel}
       />

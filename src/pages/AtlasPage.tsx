@@ -50,7 +50,7 @@ export default function AtlasPage() {
       skipUrlScroll.current = true;
       const next = new URLSearchParams(params);
       next.set('focus', id);
-      setParams(next);
+      setParams(next,{replace:true,preventScrollReset:true});
     },
     [params, setParams],
   );
@@ -112,6 +112,7 @@ export default function AtlasPage() {
           </p>
         </header>
 
+        <div className="field-desk">
         <section id="atlas-specimen" className="atlas-section atlas-specimen-section" aria-labelledby="specimen-title">
           <div className="atlas-section__heading">
             <div>
@@ -124,6 +125,7 @@ export default function AtlasPage() {
         </section>
 
         <FieldGuide activeId={activeId} onFocus={updateFocus} onInspect={inspect} />
+        </div>
         <CellCompare />
 
         <section className="atlas-scale-invitation" aria-labelledby="atlas-scale-title">

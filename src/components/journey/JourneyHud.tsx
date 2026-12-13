@@ -14,7 +14,6 @@ interface Props {
   depth: number;
   labelsOn: boolean;
   canReplay: boolean;
-  onToggleFree: () => void;
   onZoom: (factor: number) => void;
   onDepth: (depth: number) => void;
   onJump: (index: number) => void;
@@ -53,7 +52,7 @@ export function JourneyHud({
   }
   return <>
     <div className="scale-meter" role="group" aria-label={journey.hud.currentScale} title={journey.hud.viewHeight+' '+formatNm(hud.viewNm)}>
-      <div><span>{journey.hud.currentScale}</span><strong>{journey.hero.units[stopIndex]}</strong></div>
+      <div><span>{journey.hud.currentScale}</span><strong>{Math.abs(-Math.log10(stop.viewNm*1e-9)-hud.depth)<.02?journey.hero.units[stopIndex]:formatNm(1e9*10**-hud.depth)}</strong></div>
       <div><i style={{width:hud.barPx}}/><small>{formatNm(hud.barNm).replace(' 微米',' μm').replace(' 纳米',' nm').replace(' 毫米',' mm').replace(' 厘米',' cm')}</small></div>
     </div>
     <div className="lens-tools teacher-hide" role="group" aria-label="镜头工具">

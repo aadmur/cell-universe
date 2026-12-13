@@ -32,7 +32,7 @@ function StoryDrawing({ scene, progress }: { scene: number; progress: number }) 
       </text>
     </g>}
     {scene === 2 && <g fill="var(--c-ink)" fontSize="14">
-      <text x="605" y="135">宿主内吞区室膜 → 外膜</text>
+      <text x="605" y="135">外膜保留细菌特征和宿主成分</text>
       <text x="605" y="170">蓝细菌质膜 → 内膜</text>
       <path d="M590 130L455 185" stroke="var(--c-ink)" strokeWidth="2" markerEnd="url(#story-arrow)" />
     </g>}

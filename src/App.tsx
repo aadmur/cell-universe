@@ -18,6 +18,7 @@ const ExamPage = lazy(() => import('./pages/ExamPage'));
 const ClassroomPage = lazy(() => import('./pages/ClassroomPage'));
 
 function ChapterLoading() {
+  if(window.location.pathname==='/')return <div className="first-plate"><img src="/first-frame.webp" alt="植物细胞剖面图"/><b>{site.title}</b></div>;
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-16 lg:px-6" role="status" aria-live="polite">
       <p className="font-mono text-xs uppercase tracking-[0.08em] text-ink/70">{site.ui.loading}</p>

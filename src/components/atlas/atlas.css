@@ -375,3 +375,19 @@ html[data-theme='theater'] .atlas-page { --atlas-lavender: #b79ae8; }
   .atlas-guide__grid { grid-template-columns: 1fr 1fr; }
   .atlas-card { break-inside: avoid; }
 }
+@media (min-width:1050px){
+.field-desk{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
+.field-desk .atlas-specimen-section{position:sticky;top:calc(var(--head) + 16px)}
+.field-desk .atlas-guide__grid,.field-desk .atlas-stage{grid-template-columns:1fr}
+.field-desk .atlas-stage__viewport{height:clamp(320px,51dvh,570px)}
+.field-desk .atlas-section__heading{flex-wrap:wrap;gap:9px}
+.field-desk .atlas-section__heading h2{font-size:31px}
+.field-desk .atlas-section__heading>p{display:none}
+.field-desk .atlas-stage__transcript{display:grid;grid-template-columns:1fr 1.6fr;gap:14px;max-height:20vh;overflow:auto;padding:16px}
+.field-desk .atlas-stage__transcript h3{font-size:21px}
+.field-desk .atlas-stage__transcript dl{grid-column:1/-1}
+.field-desk .atlas-card__header h3{font-size:26px}
+}
+.atlas-stage__transcript h3 span,.atlas-card__header h3 span{color:var(--soft-ink)}
+html[data-theme=riso] .atlas-hero__copy h1 em{color:#167348}
+@media(max-width:460px){.atlas-card__body .relative.mx-5 span{font-size:9px}}
