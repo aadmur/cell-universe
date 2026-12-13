@@ -1,7 +1,7 @@
 import { Crosshair, Download, Eye, EyeOff, Minus, RotateCcw, Plus, MoveHorizontal } from 'lucide-react';
 import {useEffect,useRef} from 'react';
 import {SpecimenIcon} from './SpecimenIcon';
-import { journey, type JourneyStop } from '../../content/journey';
+import { journey, specimenNm, stopDepth, type JourneyStop } from '../../content/journey';
 import { site } from '../../content/site';
 import { formatNm } from '../../lib/format';
 import { DEPTH_MAX, DEPTH_MIN, type JourneyHud as Hud } from '../../three/journey/JourneyScene';
@@ -51,8 +51,8 @@ export function JourneyHud({
     return <button type="button" aria-label={name} title={name} aria-pressed={pressed} onClick={action}>{icon}</button>
   }
   return <>
-    <div className="scale-meter" role="group" aria-label={journey.hud.currentScale} title={journey.hud.viewHeight+' '+formatNm(hud.viewNm)}>
-      <div><span>{journey.hud.currentScale}</span><strong>{Math.abs(-Math.log10(stop.viewNm*1e-9)-hud.depth)<.02?journey.hero.units[stopIndex]:formatNm(1e9*10**-hud.depth)}</strong></div>
+    <div className="scale-meter" role="group" aria-label={journey.hud.currentScale} title={'标本典型尺寸 · '+journey.hud.viewHeight+' '+formatNm(hud.viewNm)}>
+      <div><span>{journey.hud.currentScale}</span><strong>{Math.abs(stopDepth(stop)-hud.depth)<.002?journey.hero.units[stopIndex]:formatNm(specimenNm(hud.depth))}</strong></div>
       <div><i style={{width:hud.barPx}}/><small>{formatNm(hud.barNm).replace(' 微米',' μm').replace(' 纳米',' nm').replace(' 毫米',' mm').replace(' 厘米',' cm')}</small></div>
     </div>
     <div className="lens-tools teacher-hide" role="group" aria-label="镜头工具">

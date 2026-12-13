@@ -96,9 +96,9 @@ function cameraAt(d: number): { theta: number; phi: number } {
   return keys[keys.length - 1];
 }
 
-function niceBar(viewNm: number, height: number): { barNm: number; barPx: number } {
+function niceBar(viewNm: number, height: number, width=Infinity): { barNm: number; barPx: number } {
   const nmPerPx = viewNm / Math.max(1, height);
-  const raw = 110 * nmPerPx;
+  const raw = (width<650?31:110) * nmPerPx;
   const base = Math.pow(10, Math.floor(Math.log10(raw)));
   for (const m of [5, 2, 1]) {
     const v = m * base;
@@ -119,7 +119,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
   let tissue: TissueModel | null = null;
   let fx: JourneyFx | null = null;
   let cellOpacity = 0;
-  let lastHud = { depth: -1, barNm: -1 };
+  let lastHud = { depth: -1, barNm: -1, barPx: -1 };
   const layers: Layer[] = [];
   const pending = new Set<number>();
   let disposed = false;
@@ -514,9 +514,9 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
       if (props.onHud) {
         const cam = ctx.camera;
         const viewNm = 2 * ctx.orbit.cam.radius * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * viewMeters * 1e9;
-        const bar = niceBar(viewNm, ctx.height());
-        if (Math.abs(depth - lastHud.depth) > 0.0005 || bar.barNm !== lastHud.barNm) {
-          lastHud = { depth, barNm: bar.barNm };
+        const bar = niceBar(viewNm, ctx.height(), ctx.width());
+        if (Math.abs(depth - lastHud.depth) > 0.0005 || bar.barNm !== lastHud.barNm || Math.abs(lastHud.barPx-bar.barPx)>.1) {
+          lastHud = { depth, barNm: bar.barNm, barPx:bar.barPx };
           props.onHud({ depth, viewNm, barNm: bar.barNm, barPx: bar.barPx });
         }
       }
@@ -570,18 +570,18 @@ export function JourneyScene({
     [],
   );
   useEffect(() => {
-    if (sceneRef) sceneRef.current = apiRef.current?.handle ?? null;
+    if (sceneRef) sceneRef.current = failed?null:apiRef.current?.handle ?? null;
     return () => {
       if (sceneRef) sceneRef.current = null;
     };
-  }, [sceneRef, apiRef]);
+  }, [sceneRef, apiRef, failed]);
 
   useEffect(()=>{
     if(!failed)return;
     const tick=()=>{
       const d=propsRef.current.getDepth();
       const viewNm=1e9*10**-d;
-      propsRef.current.onHud?.({depth:d,viewNm,...niceBar(viewNm,canvasRef.current?.clientHeight||400)});
+      propsRef.current.onHud?.({depth:d,viewNm,...niceBar(viewNm,canvasRef.current?.clientHeight||400,canvasRef.current?.clientWidth||320)});
     };
     tick();
     const timer=setInterval(tick,150);

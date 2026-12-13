@@ -88,7 +88,7 @@
 .journey-hints{position:absolute;top:-12px;right:0;margin:0;font-size:11px}.journey-hints span{display:none}.journey-hints button{min-height:44px}
 .lens{margin:0 -4%}.lens .cell-stage{height:calc(100% - 76px);top:26px}
 .lens:before{bottom:11%}.landmark .cell-label__name{font-size:11px;padding:5px 8px!important}
-.scale-meter{top:auto;bottom:calc(var(--tray) + 36px);left:0;right:auto;gap:3px}.scale-meter>div{justify-content:flex-start}.scale-meter i,.scale-meter small{display:none}.scale-meter strong{font-size:14px}.scale-meter span{font-size:11px}
+.scale-meter{top:auto;bottom:calc(var(--tray) + 25px);left:0;right:auto;gap:2px}.scale-meter>div{justify-content:flex-start}.scale-meter i{height:7px}.scale-meter small{font-size:10px}.scale-meter>div{gap:5px;white-space:nowrap}.scale-meter strong{font-size:14px}.scale-meter span{font-size:11px}
 .lens-tools{right:-4px;bottom:calc(var(--tray) + 22px);top:auto;transform:none;display:flex;box-shadow:none;border:0;background:none;padding:0}
 .lens-tools button{width:44px;height:44px}.lens-tools button:nth-child(3):before{display:none}.lens-tools svg{width:17px}
 .lens-depth,.skip-film{bottom:calc(var(--tray) + 68px);padding:0 8px;font-size:11px}.skip-film{top:6px;bottom:auto;right:4%;min-height:44px}
@@ -96,7 +96,7 @@
 .tray-info{display:flex;align-items:center;gap:8px;border-right:none;margin:0;padding:0 4px}
 .tray-info span,.tray-info b,.tray-info em{font:700 12px var(--mono)}
 .swipe-hint{display:block;margin-left:auto}
-.station-track button{min-width:83px;gap:0}.station-track button:before{inset:1px 4px 3px}.station-track button+button:after{width:38%;left:-19%;top:31%}.station-track svg{height:34px;margin:0}.station-track span{font-size:12px}.station-track small{font-size:11px}
+.journey .station-track button{min-width:83px;gap:0}.station-track button:before{inset:1px 4px 3px}.station-track button+button:after{width:38%;left:-19%;top:31%}.station-track svg{height:34px;margin:0}.station-track span{font-size:12px}.station-track small{font-size:11px}
 .reticle{height:65%;width:86%;top:45%}.lens-stars svg:first-child{top:7%;left:17%;width:22px}.lens-stars svg:nth-child(2){top:67%;left:8%}
 .station-story h2{font-size:26px;margin:6px 0}.station-story p{font-size:13px;line-height:1.65}.exam-point{margin-top:8px;font-size:12px}
 }
@@ -104,7 +104,7 @@
 .introduction{margin-top:12px}.introduction h1:not(.sr-only){margin:8px 0 14px}.intro-actions{margin-top:9px}.station-story p{line-height:1.5}.exam-point{display:none}.lens .cell-stage{top:8px;height:calc(100% - 45px)}.edition{top:35px}
 }
 @media(max-height:580px){.journey-window{overflow:auto}.journey-layout{min-height:560px}}
-@media(max-width:409px){.lens-tools{gap:0}.scale-meter span{display:none}.scale-meter:before{content:"当前尺度";font-size:10px}.scale-meter{bottom:calc(var(--tray) + 24px)}}
+@media(max-width:440px){.lens-tools{gap:0}.scale-meter span{display:none}.scale-meter:before{content:"当前尺度";font-size:10px}.scale-meter{bottom:calc(var(--tray) + 19px)}}
 @media(max-width:359px){.lens-tools button:last-child{display:none}.introduction h1:not(.sr-only){font-size:10.4vw}.edition{left:60vw}}
 html[data-theme=theater] .lens canvas{mask-image:linear-gradient(to right,transparent,#000 11%,#000 89%,transparent),linear-gradient(to bottom,transparent,#000 10%,#000 90%,transparent);mask-composite:intersect}
 html[data-theme=theater] .lens:before{background:radial-gradient(ellipse,#56eff827,transparent 66%)}

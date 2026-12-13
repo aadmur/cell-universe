@@ -9,6 +9,16 @@ import { questions } from '../src/content/quiz';
 import { scaleAxis, scaleItems } from '../src/content/scale';
 import { endosymbiosis, theaters } from '../src/content/theaters';
 import { ratioLabel } from '../src/components/ScaleBar';
+import { journey, specimenNm, stopDepth } from '../src/content/journey';
+
+test('缩放的特征尺寸单调连续且精确经过七个标本的参考值',()=>{
+  for(const stop of journey.stops){
+    const d=stopDepth(stop);
+    expect(specimenNm(d)/stop.sizeNm).toBeCloseTo(1,8);
+    expect(specimenNm(d-1e-5)).toBeGreaterThan(specimenNm(d));
+    expect(specimenNm(d+1e-5)).toBeLessThan(specimenNm(d));
+  }
+});
 
 test('内容规模、唯一性与教学映射完整', () => {
   expect(structures).toHaveLength(22);

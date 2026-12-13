@@ -158,3 +158,16 @@ export const journey = {
 export const depthOfViewNm = (nm: number): number => -Math.log10(nm * 1e-9);
 
 export const stopDepth = (stop: JourneyStop): number => depthOfViewNm(stop.viewNm);
+
+/** 分镜间对标本的特征尺寸作对数插值，独立于焦平面的可视范围。 */
+export function specimenNm(d:number):number {
+  const stops=journey.stops;
+  const index=stops.findIndex(stop=>stopDepth(stop)>=d);
+  if(index===0 || index===-1){
+    const edge=index===0?stops[0]:stops[stops.length-1];
+    return edge.sizeNm*10**(stopDepth(edge)-d);
+  }
+  const a=stops[index-1],b=stops[index];
+  const u=(d-stopDepth(a))/(stopDepth(b)-stopDepth(a));
+  return a.sizeNm*(b.sizeNm/a.sizeNm)**u;
+}

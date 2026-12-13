@@ -90,3 +90,23 @@ test('WebGL 不可用时显示完整静态剖面与文字说明', async ({ page 
   await expect(page.getByText(/当前设备无法启用 WebGL/).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: /二十二张采集卡/ })).toBeVisible();
 });
+
+test('WebGL 上下文丢失时保留文字，恢复后继续操作原画布',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  const canvas=page.locator('.lens canvas');
+  await expect(page.locator('.lens .landmark')).toHaveCount(5);
+  const ext=await canvas.evaluateHandle((el:HTMLCanvasElement)=>el.getContext('webgl2')!.getExtension('WEBGL_lose_context')!);
+  await ext.evaluate(e=>e.loseContext());
+  await expect(page.locator('.stage-fallback')).toBeVisible();
+  await expect(page.locator('.lens .cell-stage__labels')).toBeHidden();
+  await page.locator('.station-track button').nth(1).click();
+  await expect(page.locator('.station-story h2')).toHaveText('叶片');
+  await ext.evaluate(e=>e.restoreContext());
+  await expect(page.locator('.stage-fallback')).toHaveCount(0);
+  await page.locator('.station-track button').nth(3).click();
+  await expect(page.locator('.station-story h2')).toHaveText('单个植物细胞');
+  await expect(page.locator('.lens .landmark').first()).toBeVisible();
+  await canvas.press('ArrowRight');
+  await expect(canvas).toBeFocused();
+});

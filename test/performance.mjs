@@ -7,6 +7,14 @@ try {
   const page=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'});
   await page.addInitScript(()=>{
     window.draws=0;
+    window.webglFrames=0;
+    let previousDraws=0;
+    function countSubmittedFrames(){
+      if(window.draws!==previousDraws)window.webglFrames++;
+      previousDraws=window.draws;
+      requestAnimationFrame(countSubmittedFrames);
+    }
+    requestAnimationFrame(countSubmittedFrames);
     const gl=WebGL2RenderingContext.prototype;
     const draw=gl.drawElements;
     gl.drawElements=function(...args){window.draws++;return draw.apply(this,args)};
@@ -22,7 +30,7 @@ try {
     const gl=document.querySelector('.lens canvas').getContext('webgl2');
     const ext=gl.getExtension('WEBGL_debug_renderer_info');
     return {gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unspecified',
-      firstModelMs:Math.round(window.readyAt),bytes:performance.getEntriesByType('resource').reduce((a,r)=>a+r.encodedBodySize,0)};
+      firstModelMs:Math.round(window.readyAt),bytes:performance.getEntries().filter(e=>['resource','navigation'].includes(e.entryType)).reduce((a,r)=>a+r.encodedBodySize,0)};
   });
   console.log(stats);
   assert(stats.bytes<3*1024*1024);
@@ -39,20 +47,24 @@ try {
   assert.equal(after,before);
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.waitForFunction(count=>window.draws>count,before);
-  for(const quality of ['影院','均衡','省电']){
-    await page.getByRole('button',{name:'显示设置'}).click();
-    await page.getByRole('radio',{name:quality}).click();
-    await page.keyboard.press('Escape');
-    const fps=await page.evaluate(()=>new Promise(resolve=>{
-      let count=0;
-      const start=performance.now();
-      function update(t){
-        count++;
-        if(t-start>2000)resolve((count-1)*1000/(t-start));
-        else requestAnimationFrame(update);
-      }
-      requestAnimationFrame(update);
-    }));
-    console.log(quality,fps.toFixed(1),'fps');
+  for(const theme of ['孔版纸感','微观剧场']){
+    if(theme==='微观剧场')await page.getByRole('button',{name:/主题：/}).click();
+    for(const quality of ['影院','均衡','省电']){
+      await page.getByRole('button',{name:'显示设置'}).click();
+      await page.getByRole('radio',{name:quality,exact:true}).click();
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(850);
+      const fps=await page.evaluate(()=>new Promise(resolve=>{
+        const initial=window.webglFrames;
+        const start=performance.now();
+        function update(t){
+          if(t-start>2000)resolve((window.webglFrames-initial)*1000/(t-start));
+          else requestAnimationFrame(update);
+        }
+        requestAnimationFrame(update);
+      }));
+      console.log(theme,quality,fps.toFixed(1),'WebGL fps');
+      assert(fps>0);
+    }
   }
 }finally{await browser.close()}

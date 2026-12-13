@@ -32,7 +32,7 @@ export const theaters: TheaterMeta[] = [
     short: '叶绿体',
     kicker: '宇宙二 · 双细胞器特写剧场',
     lede:
-      '这是一颗被切开的叶绿体：双层膜、基质、基粒堆叠与基质片层、环状 DNA、核糖体和淀粉粒都在眼前。把镜头推进类囊体膜，观看光系统Ⅱ → PQ → b6f → PC → 光系统Ⅰ → ATP 合酶的分子级电子传递。',
+      '沿剖面寻找双层膜、基质、基粒与基质片层，再找找环状 DNA、核糖体和淀粉粒。穿入类囊体膜后，跟随电子从光系统Ⅱ经 PQ、b6f 和 PC 到达光系统Ⅰ。再换个视角，看 H⁺ 如何带动 ATP 合酶的转子。',
     organelleView: '剖切舞台',
     membraneView: '类囊体膜内',
     enterMembrane: '穿入类囊体膜',

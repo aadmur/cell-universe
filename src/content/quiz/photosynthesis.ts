@@ -93,7 +93,7 @@ export const photosynthesisQuestions: QuizQuestion[] = [
     ],
     answer: ['B'],
     explain:
-      '膜内部是疏水环境，嵌膜的 CF₀ 必须由疏水性氨基酸残基构成，它同时是 H⁺ 的通道；CF₁ 伸向叶绿体基质一侧，负责催化 ATP 的合成。H⁺ 是顺着类囊体腔与基质之间的浓度梯度流过 CF₀ 的，不需要额外消耗 ATP。',
+      '膜内部是疏水环境，CF₀ 与磷脂尾部接触的区域富含疏水性氨基酸残基，同时也有参与 H⁺ 转运的极性或带电残基。H⁺ 顺电化学梯度经 CF₀ 从类囊体腔回到基质，驱动基质侧的 CF₁ 催化 ATP 合成。',
     points: ['ATP 合酶结构', 'H⁺ 梯度', '膜蛋白'],
     source: SOURCE,
     link: { label: '去看：H⁺ 梯度与 ATP 合酶', to: '/processes/photosynthesis?step=4' },

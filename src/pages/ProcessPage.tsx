@@ -13,7 +13,9 @@ import {
 } from 'lucide-react';
 import { Breadcrumbs } from '../components/layout/Chrome';
 import { ProcessScene } from '../components/processes/ProcessScene';
-import { useProcessPlayback } from '../components/processes/useProcessPlayback';
+import { ExamMap } from '../components/processes/ExamMap';
+import {ScrollStory} from '../components/ScrollStory';
+import { STEP_SECONDS, useProcessPlayback, useTransport } from '../components/processes/useProcessPlayback';
 import '../components/processes/processes.css';
 import { processById, processes } from '../content/processes';
 import { proteinRouteEnds, type ProteinRoute } from '../content/processes';
@@ -111,7 +113,10 @@ export default function ProcessPage() {
       <p>{entry.meta.lede}</p>
     </header>
 
-    <div className="process-layout">
+    <ScrollStory key={entry.meta.id} disabled={reduced} steps={steps.length}
+      progress={(step+progress)/steps.length}
+      onSeek={p=>useTransport.setState({seconds:p*steps.length*STEP_SECONDS,playing:false})}>
+    <div className="process-layout" id="stage">
       <div>
         <ProcessScene key={entry.meta.id} onStep={select} id={entry.meta.id} title={entry.meta.title}
           step={step + 1} progress={progress} phase={phase}
@@ -171,10 +176,13 @@ export default function ProcessPage() {
       </aside>
     </div>
 
+    </ScrollStory>
     <div className="process-note riso-card">
       <strong><Info size={13} aria-hidden="true" /> 简化说明</strong>
       {entry.meta.simplify}
       {reduced && ' 当前已启用减少动态效果：动画保持暂停，仍可用步骤按钮与逐帧控制查看。'}
     </div>
+    {(entry.meta.id==='photosynthesis'||entry.meta.id==='respiration') &&
+      <ExamMap key={entry.meta.id} respiration={entry.meta.id==='respiration'}/>}
   </main>;
 }

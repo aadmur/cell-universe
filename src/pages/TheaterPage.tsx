@@ -13,6 +13,7 @@ import {
 import { Breadcrumbs } from '../components/layout/Chrome';
 import { EndosymbiosisPlayer } from '../components/theater/EndosymbiosisPlayer';
 import { TheaterStage } from '../components/theater/TheaterStage';
+import {ScrollStory} from '../components/ScrollStory';
 import { useReducedMotion } from '../components/processes/useProcessPlayback';
 import '../components/theater/theater.css';
 import { theaterById, theaters } from '../content/theaters';
@@ -34,12 +35,14 @@ export default function TheaterPage() {
   const reduced = useReducedMotion();
   const sound = useAppStore(state => state.sound);
   const frame = useRef(0);
+  const playOnEntry=useRef(false);
   const current = activeStep > 0 ? meta.membraneSteps[activeStep - 1] : undefined;
 
   useEffect(() => {
     setActiveStep(0);
     setStepProgress(0);
-    setPlaying(false);
+    setPlaying(playOnEntry.current && view==='membrane');
+    playOnEntry.current=false;
   }, [meta.id, view]);
 
   useEffect(() => {
@@ -109,6 +112,11 @@ export default function TheaterPage() {
 
   const togglePlayback = () => {
     if (reduced) return;
+    if(view==='organelle'){
+      playOnEntry.current=true;
+      changeView('membrane');
+      return;
+    }
     if (view === 'membrane' && activeStep === 0) setActiveStep(1);
     if (view === 'membrane' && activeStep === meta.membraneSteps.length && stepProgress >= 1) {
       setActiveStep(1);
@@ -136,6 +144,15 @@ export default function TheaterPage() {
       <Link className="theater-other" to={meta.other.to}>{meta.other.label}<ArrowRight size={14} /></Link>
     </header>
 
+    <ScrollStory key={meta.id} disabled={view!=='membrane'||reduced} steps={meta.membraneSteps.length}
+      progress={(Math.max(0,activeStep-1)+stepProgress)/meta.membraneSteps.length}
+      onSeek={p=>{
+        const value=p*meta.membraneSteps.length;
+        const index=Math.min(meta.membraneSteps.length-1,Math.floor(value));
+        setPlaying(false);
+        setActiveStep(index+1);
+        setStepProgress(value-index);
+      }}>
     <div className="theater-layout">
       <section className="theater-main riso-card" aria-label={`${meta.short}实时三维舞台`}>
         <div className="theater-toolbar">
@@ -188,6 +205,7 @@ export default function TheaterPage() {
         </Link>
       </aside>
     </div>
+    </ScrollStory>
     <p className="theater-simplify riso-card"><Info size={13} aria-hidden="true" /> <strong>简化说明：</strong>{meta.simplify}
       {reduced && ' 减少动态效果已启用，动画与镜头漂移暂停；分镜和静态三维结构仍可操作。'}
     </p>

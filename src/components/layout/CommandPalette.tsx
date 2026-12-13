@@ -82,7 +82,7 @@ async function loadExtra(): Promise<PaletteItem[]> {
       kind: '题目' as const,
       title: q.stem.length > 44 ? `${q.stem.slice(0, 44)}…` : q.stem,
       sub: `${quiz.TOPIC_LABELS[q.topic]} · ${quiz.TYPE_LABELS[q.type]}`,
-      to: `/exam?q=${q.id}`,
+      to: `/exam?mode=topic&topic=${q.topic}&q=${q.id}`,
       keywords: `${q.id} ${q.stem} ${q.points.join(' ')}`,
     })),
     ...terms.map((t) => ({

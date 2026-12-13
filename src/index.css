@@ -486,6 +486,11 @@ html[data-motion=off] *,html[data-motion=off] *:before,html[data-motion=off] *:a
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-play-state:paused!important;transition:none!important}}
 @media(pointer:coarse){button,.pill-strip a,summary,.cell-label{min-height:44px;min-width:44px}}
 button[hidden]{display:none!important}
+.cell-stage__labels[hidden]{display:none!important}
+.stage-fallback svg{max-height:48cqh;margin-inline:auto}
+.lens:has(.stage-fallback) :is(.reticle,.lens-stars),.lens:has(.stage-fallback)::before{display:none}
+.lens:has(.stage-fallback) ~ .lens-tools button:nth-child(n+3){display:none}
+.lens:has(.stage-fallback) ~ .scale-meter>div+div{display:none}
 /* Accent text uses darker printing inks than the large decorative fills. */
 html[data-theme=riso] :is(.text-leaf,.atlas-stage__en,.atlas-card__header p,.atlas-card__tags span,.process-caption__where,.process-theater-link,.scale-nearest__en,.scale-hero h1 span,.lab-hero__purpose strong,.lab-notebook__title,.lab-progress>div[data-done=true],.mitosis-feedback--correct,.theater-other,.theater-caption__where,.theater-process-link){color:#145f44}
 html[data-theme=riso] :is(.text-coral,.atlas-hero__footnote b,.atlas-guide__result>span,.atlas-compare__table tbody th button span,.lab-live--danger,.mitosis-feedback--wrong,.lab-step-mistake,.lab-observation--warning,.lab-button--danger){color:#992e28}

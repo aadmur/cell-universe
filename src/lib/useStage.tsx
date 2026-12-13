@@ -68,15 +68,15 @@ export function StageFallback({ text }: { text: string }) {
   const theme = useAppStore((s) => s.theme);
   const colors = theme === 'theater' ? theaterDiagramColors : risoDiagramColors;
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-auto bg-paper p-4 text-center">
+    <div className="stage-fallback absolute inset-0 z-10 flex flex-col items-center gap-2 overflow-auto bg-paper p-4 text-center" tabIndex={0}>
       <div
-        className="w-full max-w-[300px]"
+        className="mt-auto w-full max-w-[300px] shrink-0"
         role="img"
         aria-label="植物细胞横切面的程序化静态示意图：细胞壁、质膜、液泡、细胞核、叶绿体、线粒体、内质网与高尔基体。"
         dangerouslySetInnerHTML={{ __html: cellDiagramMarkup(colors) }}
       />
       <p className="max-w-md text-xs leading-relaxed text-ink/80">{site.ui.noWebgl}</p>
-      <p className="max-w-md text-xs leading-relaxed text-ink/80">{text}</p>
+      <p className="mb-auto max-w-md text-xs leading-relaxed text-ink/80">{text}</p>
     </div>
   );
 }
@@ -103,14 +103,15 @@ export function StageView({
     <div ref={containerRef} className="cell-stage">
       <canvas
         ref={canvasRef}
+        aria-hidden={failed}
         className="cell-stage__canvas"
         tabIndex={failed?-1:0}
         role="img"
         aria-label={ariaLabel}
       />
-      <div ref={labelRef} className="cell-stage__labels" />
+      <div ref={labelRef} className="cell-stage__labels" hidden={failed} />
       {failed && <StageFallback text={fallbackText} />}
-      {children}
+      {!failed && children}
     </div>
   );
 }

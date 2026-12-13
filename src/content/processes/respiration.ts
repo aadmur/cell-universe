@@ -6,7 +6,7 @@ export const respirationMeta: ProcessMeta = {
   short: '呼吸作用',
   kicker: '宇宙三 · 生命过程剧场',
   lede:
-    '有氧呼吸分三个阶段：糖酵解在细胞质基质，柠檬酸循环在线粒体基质，氧化磷酸化在线粒体内膜。缺氧时，丙酮酸在细胞质基质里走发酵分支。整条路线消耗的是 NADH，而不是光合作用里的 NADPH。',
+    '跟着葡萄糖走过三个阶段。糖酵解在细胞质基质中进行，丙酮酸氧化和柠檬酸循环主要在线粒体基质中进行，氧化磷酸化发生在线粒体内膜。前两阶段生成的 NADH 把还原力交给呼吸链。缺氧时还可以走发酵分支，再生 NAD⁺。',
   soundscape: 'pulse',
   simplify: '每个阶段只画出代表性的中间产物；真实的代谢途径有十几步反应。',
   theater: { label: '进入线粒体剧场', to: '/theater/mitochondrion?view=membrane' },
@@ -66,7 +66,7 @@ export const respirationSteps: ProcessStep[] = [
       '有氧呼吸第三阶段在线粒体内膜上进行',
       '氧气是最终的电子受体，生成水',
       '线粒体内膜折叠成嵴，增大膜面积，附着第三阶段的酶',
-      '呼吸作用消耗的是 NADH，不是光合作用里的 NADPH',
+      '此处呼吸链氧化 NADH，光合作用的光反应产生 NADPH',
     ],
   },
   {
