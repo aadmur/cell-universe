@@ -92,3 +92,12 @@
 @media (prefers-reduced-motion: reduce) {
   .process-page * { scroll-behavior: auto; transition: none !important; }
 }
+.process-visual .theater-stage-wrap{height:clamp(300px,45vh,490px);min-height:0}
+.cycle-band{display:flex;align-items:center;gap:20px;padding:1rem;justify-content:center;border-top:1px dashed var(--c-border)}
+.cycle-ring{position:relative;flex:0 0 184px;aspect-ratio:1;display:grid;place-items:center;margin:12px;font-size:14px}
+.cycle-ring:before{position:absolute;inset:6%;border:3px solid var(--c-leaf);content:'';border-radius:50%}
+.cycle-ring button{position:absolute;transform:translate(-50%,-50%);width:46px;height:44px;border-radius:50%;font-weight:bold;background:var(--c-card);border:2px solid var(--c-border);font-size:12px}
+.cycle-ring button[aria-pressed=true]{background:var(--c-butter);color:var(--c-on-accent)}
+.cycle-band p{max-width:16em;font-size:14px;line-height:1.8}
+.cycle-band p b{display:block;font-size:20px}
+@media(max-width:550px){.cycle-band{flex-direction:column}.cycle-band p{max-width:none}}

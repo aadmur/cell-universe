@@ -73,7 +73,7 @@ export default function ProcessPage() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target?.closest('input, textarea, select, button, a, [contenteditable="true"], [role="slider"]')) return;
+      if (target?.closest('input, textarea, select, canvas, button, a, [contenteditable="true"], [role="slider"]')) return;
       if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         event.preventDefault();
         const direction = event.key === 'ArrowRight' ? 1 : -1;
@@ -113,7 +113,7 @@ export default function ProcessPage() {
 
     <div className="process-layout">
       <div>
-        <ProcessScene id={entry.meta.id} title={entry.meta.title}
+        <ProcessScene key={entry.meta.id} onStep={select} id={entry.meta.id} title={entry.meta.title}
           step={step + 1} progress={progress} phase={phase}
           concentration={concentration} oxygen={oxygen}
           magnification={magnification} illumination={illumination} route={route}

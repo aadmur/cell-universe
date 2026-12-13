@@ -93,6 +93,20 @@ export default function TheaterPage() {
     if (view !== 'membrane') changeView('membrane');
   }, [changeView, view]);
 
+  useEffect(()=>{
+    const key=(e:KeyboardEvent)=>{
+      if((e.target as HTMLElement)?.closest('input,button,select,canvas,textarea,a')||!useAppStore.getState().teacher)return;
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+        e.preventDefault();
+        if(view==='organelle')changeView('membrane');
+        else selectStep(Math.min(meta.membraneSteps.length,Math.max(0,activeStep+(e.key==='ArrowRight'?1:-1))));
+      }
+      if(e.code==='Space'&&!reduced){e.preventDefault();setPlaying(v=>!v)}
+    };
+    window.addEventListener('keydown',key);
+    return ()=>window.removeEventListener('keydown',key);
+  },[activeStep,meta,view,changeView,selectStep,reduced]);
+
   const togglePlayback = () => {
     if (reduced) return;
     if (view === 'membrane' && activeStep === 0) setActiveStep(1);
@@ -142,6 +156,7 @@ export default function TheaterPage() {
           </button>
         </div>
         <TheaterStage meta={meta} view={view} activeStep={activeStep}
+          time={view==='membrane'?(Math.max(0,activeStep-1)+stepProgress)*STEP_DURATION:undefined}
           playing={playing} labelsOn={labelsOn} onSelectStep={selectStep} />
         {view === 'membrane' && <div className="theater-steps" aria-label="膜内全部分镜">
           <button type="button" data-active={activeStep === 0} onClick={() => selectStep(0)}>

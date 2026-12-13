@@ -170,30 +170,44 @@ function Protein({ step, progress, phase, route }: VisualProps) {
   </>;
 }
 
-function Mitosis({ step, progress, phase }: VisualProps) {
-  const separated = step === 4 ? progress * 110 : step > 4 ? 110 : 0;
-  const condensed = step === 1 ? 0.3 : step === 2 ? 0.3 + progress * 0.7 : 1;
-  const chromosomes = [-105, -35, 35, 105];
+function Mitosis({step,progress,phase}:VisualProps){
+  const offsets=[-115,-40,40,115];
+  const pull=step===4?progress*166:step>4?166:0;
+  const condense=step===2?progress:1;
+  const spread=step===2?1-progress:0;
+  const plate=Math.min(1,progress*1.18);
   return <>
-    <rect x="130" y="50" width="640" height="450" rx="190" fill="var(--viz-mint)" opacity=".12" stroke="var(--viz-ink)" strokeWidth="5" />
-    {step < 3 && <ellipse cx="450" cy="270" rx={160 - (step === 2 ? progress * 120 : 0)} ry="145" fill="var(--viz-lavender)" opacity=".3" stroke="var(--viz-ink)" strokeWidth="3" strokeDasharray={step === 2 ? '9 8' : undefined} />}
-    {step >= 5 && [225, 675].map(x => <ellipse key={x} cx={x} cy="270" rx="112" ry="130" fill="var(--viz-lavender)" opacity=".3" stroke="var(--viz-ink)" strokeWidth="3" />)}
-    {step >= 2 && step <= 5 && <g stroke="var(--viz-mint)" strokeWidth="2" opacity=".8">
-      {chromosomes.map((x, i) => <g key={x}><path d={`M155 145 L${450 + x * condensed - separated} ${step < 4 ? 270 : 245 + i * 15}`} /><path d={`M745 405 L${450 + x * condensed + separated} ${step < 4 ? 270 : 245 + i * 15}`} /></g>)}
-    </g>}
-    {step === 1 ? <g fill="none" stroke="var(--viz-coral)" strokeWidth="4">{chromosomes.map((x, i) => <path key={x} d={`M${360 + x} 190q${Math.sin(phase * TAU + i) * 55} 80 0 150t0 80`} />)}</g> :
-      chromosomes.map((x, i) => <g key={x} transform={`translate(${450 + x * condensed} ${step < 4 ? 270 : 250 + i * 14})`} stroke="var(--viz-coral)" strokeWidth={7 * condensed} strokeLinecap="round">
-        <path d={step < 4 ? 'M-17-28L17 28M17-28L-17 28' : `M-17-28L${-17 - separated} 28M17-28L${17 + separated} 28`} />
-        {step < 4 && <circle r="5" fill="var(--viz-butter)" stroke="none" />}
+    <rect x="100" y="48" width="700" height="448" rx="38" stroke="var(--viz-ink)" strokeWidth="5" fill="var(--viz-mint)" fillOpacity=".16"/>
+    {step<=2&&<g opacity={step===1?1:1-progress}>
+      <ellipse cx="450" cy="270" rx="185" ry="172" stroke="var(--viz-ink)" strokeWidth="2.5" fill="var(--viz-lavender)" fillOpacity=".28" strokeDasharray={step===2?'8 6':undefined}/>
+      <circle cx="468" cy="264" r="29" fill="var(--viz-lavender)"/>
+      {offsets.map((x,i)=><g key={x} stroke="var(--viz-coral)" strokeWidth="4" fill="none">
+        {[0,1].map(k=><path key={k} strokeDasharray={k===1?((step===1?Math.min(1,Math.max(0,progress*3-1)):1)*340)+' 500':undefined}
+          d={`M${450+x+k*10} 159 q${Math.sin(phase*TAU+i)*50} 35 0 64 t0 75 t0 85`}/>)}
       </g>)}
-    {step === 6 && <g>
-      <path d={`M${450 - progress * 215} 270H${450 + progress * 215}`} stroke="var(--viz-butter)" strokeWidth="18" strokeLinecap="round" />
-      <path d={`M${450 - progress * 215} 270H${450 + progress * 215}`} stroke="var(--viz-ink)" strokeWidth="2" strokeDasharray="5 6" />
-      {Array.from({ length: 7 }, (_, i) => <Dot key={i} x={450 + Math.cos(i * 2.4 + phase) * progress * 160} y={270 + Math.sin(i * 2.4 + phase) * 22} color="mint" r={7} />)}
-      <Label x={450} y="225">细胞板：由中央向四周扩展</Label>
-      <Label x={450} y="320">高尔基体囊泡融合 → 新细胞壁</Label>
     </g>}
-    <Label x={450} y="535">{['间期：染色质与完整核膜', '前期：凝缩、核膜解体、纺锤体形成', '中期：着丝粒排列在赤道板', '后期：姐妹染色单体分离', '末期：两个子细胞核重建', '胞质分裂：植物细胞形成细胞板'][step - 1]}</Label>
+    {step===3&&<path d="M450 72V474" stroke="var(--viz-ink)" strokeDasharray="7 6" opacity=".55"/>}
+    {step>=2&&step<=4&&offsets.map((y,i)=>{
+      const x=450+Math.sin(2*i+1)*spread*100;
+      const yy=270+y;
+      return <g key={y} opacity={condense}>
+        {[-1,1].map(d=><g key={d}>
+          <path d={`M${450+d*300} 270Q${450+d*244} ${yy} ${x+d*pull} ${yy}`} fill="none" stroke="var(--viz-leaf)" strokeWidth="2.4"/>
+          <path d={`M${x+d*pull} ${yy}l${d*(20-pull/4)} -23m${-d*(20-pull/4)} 23l${d*(20-pull/4)} 23`} stroke="var(--viz-coral)" strokeWidth="9" strokeLinecap="round" fill="none"/>
+          <Dot x={x+d*pull} y={yy} r={5} color="butter"/>
+        </g>)}
+      </g>
+    })}
+    {step>=5&&[280,620].map(cx=><g key={cx}>
+      <ellipse cx={cx} cy={270} rx={116} ry={149} fill="var(--viz-lavender)" fillOpacity=".2" stroke="var(--viz-ink)" strokeWidth="3" opacity={step===5?.2+.8*progress:1}/>
+      {offsets.map((y,i)=><path key={y} d={`M${cx-47} ${270+y*.78}q22 ${20*Math.sin(i+phase)} 50 0t50 0`} stroke="var(--viz-coral)" strokeWidth="5" fill="none"/>)}
+    </g>)}
+    {step===6&&<g>
+      <path d={`M450 ${272-plate*221}V${272+plate*221}`} stroke="var(--viz-butter)" strokeWidth="17" strokeLinecap="round"/>
+      <path d={`M450 ${272-plate*221}V${272+plate*221}`} stroke="var(--viz-ink)" strokeWidth="2"/>
+      {plate<1&&offsets.map((y,i)=><Dot key={i} x={450+Math.sin(i+phase*6)*32} y={270+y*plate} color="mint" r={7}/>)}
+    </g>}
+    <Label x={450} y={535}>{['间期 · 生长与 DNA 复制','前期 · 染色体凝缩','中期 · 着丝粒排列在赤道板上','后期 · 两套染色体分别移向两极','末期 · 子细胞核重建','细胞板向外扩展，与亲代细胞壁相接'][step-1]}</Label>
   </>;
 }
 

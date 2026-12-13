@@ -10,7 +10,7 @@ export const mitosisMeta: ProcessMeta = {
   soundscape: 'spin',
   controls: '细胞周期环形导航 · 可逐帧步进',
   simplify:
-    '只画出 4 条染色体；真实植物细胞有几十条。染色体和纺锤丝的粗细被放大。',
+    '以 4 条染色体为例，不同物种数目不同。环上各阶段的角度不代表持续时间。染色体和纺锤丝的粗细被放大。',
 };
 
 export const mitosisSteps: ProcessStep[] = [
@@ -94,3 +94,14 @@ export const mitosisSteps: ProcessStep[] = [
     ],
   },
 ];
+
+export const cycleStages=[
+  ['G1','细胞生长，合成 RNA 和蛋白质。'],
+  ['S','核 DNA 复制，每条染色体形成两条姐妹染色单体。'],
+  ['G2','核 DNA 复制完成，细胞为进入分裂期做准备。'],
+  ['前期','染色质凝缩，纺锤体形成。'],
+  ['中期','着丝粒排列在赤道板上。'],
+  ['后期','姐妹染色单体分离，成为独立的染色体。'],
+  ['末期','两套染色体解螺旋，两个细胞核重建。'],
+  ['细胞板','囊泡在两个子核之间融合，细胞板由中央向外生长。']
+] as const;

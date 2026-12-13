@@ -661,10 +661,7 @@ export class Stage {
     }
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.setup.resize?.(this.ctx, width, height);
     this.applyPost();
-    this.orbit.snap();
-    this.orbit.update(0, 'none');
     this.camera.updateMatrixWorld();
     this.render();
 
@@ -682,7 +679,6 @@ export class Stage {
     }
     this.camera.aspect = prev.w / prev.h;
     this.camera.updateProjectionMatrix();
-    this.setup.resize?.(this.ctx, prev.w, prev.h);
     this.applyPost();
     this.render();
     return out;

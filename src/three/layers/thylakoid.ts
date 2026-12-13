@@ -119,6 +119,21 @@ export function buildThylakoid(opts: { calvin: boolean }): ThylakoidModel {
   // ------------------------------------------------------------- 膜
   const slab = new THREE.Mesh(uvWorld(new THREE.BoxGeometry(44, 2.2, 2.4), 44, 4), toon(COLORS.cytosol));
   slab.name = 'thylakoid-membrane';
+  const clock={value:0};
+  // Traveling excitation follows PSII → cytochrome b6f → PSI. The ATP
+  // pulse has a separate phase because protons, not electrons, drive it.
+  slab.material.onBeforeCompile=shader=>{
+    shader.uniforms.uTime=clock;
+    shader.vertexShader='varying vec3 lipidPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlipidPos=position;');
+    shader.fragmentShader='uniform float uTime; varying vec3 lipidPos;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float x=lipidPos.x;
+      float e=fract((x+15.)/18.-uTime*.42);
+      float excitation=step(-15.,x)*step(x,3.)*exp(-10.*e);
+      float flash=exp(-pow(abs(x-12.)*.65,2.))*pow(max(sin(uTime*4.),0.),6.);
+      outgoingLight+=vec3(1.,.49,.12)*(excitation+flash)*.75;
+      #include <opaque_fragment>
+    `);
+  };
   addOutline(slab, 0.22);
   group.add(slab);
 
@@ -630,6 +645,7 @@ export function buildThylakoid(opts: { calvin: boolean }): ThylakoidModel {
         const emphasis = activeStep > 0 && flow.steps.includes(activeStep) ? 1.35 : 1;
         flow.update(t, emphasis);
       }
+      clock.value=t;
       updateLipids(t);
       // 蛋白复合体在膜里缓慢漂移。
       for (const d of drifters) d.obj.position.x = d.baseX + Math.sin(t * 0.3 + d.phase) * 0.28;

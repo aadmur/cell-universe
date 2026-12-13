@@ -49,7 +49,7 @@ export function createTheaterScene(
     fov: 36,
     near: 0.1,
     far: 500,
-    orbit: { minRadius: 5, maxRadius: 160, panLimit: 28, onReset: () => applyCamera() },
+    orbit: { minRadius: 2.4, maxRadius: 160, panLimit: 28, onReset: () => applyCamera() },
     build(ctx) {
       const props = getProps();
       if (props.meta.id === 'chloroplast') {
@@ -94,8 +94,8 @@ export function createTheaterScene(
       else if (props.playing && !ctx.reduced()) localTime += dt;
       organelle.group.visible = props.view === 'organelle';
       membrane.group.visible = props.view === 'membrane';
-      organelle.update(localTime);
-      membrane.update(localTime, props.activeStep);
+      if(organelle.group.visible)organelle.update(localTime);
+      if(membrane.group.visible)membrane.update(localTime, props.activeStep);
       if (previousView !== props.view) {
         const initial=previousView===null;
         previousView = props.view;
@@ -132,7 +132,7 @@ export function createTheaterScene(
         26 / (Math.tan(halfFov) * aspect),
         22 / Math.tan(halfFov),
       ));
-      if (previousView) applyCamera(ctx.stage);
+      if (previousView && ctx.width()===width) applyCamera(ctx.stage);
     },
     onContextLost: () => getProps().onLost(),
   });
@@ -144,11 +144,11 @@ export function createTheaterScene(
     } else {
       const point = membrane.highlights[activeStep];
       const narrow = elements.container.clientWidth < 540;
-      const focus = activeStep > 0 && point && !narrow;
+      const focus = activeStep > 0 && point;
       rig.orbit.setGoal({
         theta: 0.03,
         phi: 1.48,
-        radius: focus ? 28 : overviewRadius,
+        radius: focus ? narrow?38:26 : overviewRadius,
         target: new THREE.Vector3(...(focus ? point : [0, -2.5, 0] as [number, number, number])),
       });
     }

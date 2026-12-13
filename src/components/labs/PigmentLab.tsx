@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import {useReducedMotion} from '../processes/useProcessPlayback';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, Check, Droplets, Filter, Paintbrush, Play } from 'lucide-react';
 import { useLabStore } from '../../store/useLabStore';
 import { InstrumentHeader, type LabComponentProps } from './shared';
@@ -21,6 +22,8 @@ const bands = [
 ];
 
 export function PigmentLab({ onReportData }: LabComponentProps) {
+  const [drag,setDrag]=useState<{x:number;y:number}|null>(null);
+  const reduced=useReducedMotion();
   const lab = useLabStore((state) => state.pigment);
   const setLab = useLabStore((state) => state.setPigment);
   const { stage, mistakes, calcium, silica, ethanol, thick, flooded } = lab;
@@ -28,10 +31,9 @@ export function PigmentLab({ onReportData }: LabComponentProps) {
 
   useEffect(() => {
     if (stage !== 4) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer = window.setTimeout(() => setLab({ stage: 5 }), reduced ? 0 : 1100);
     return () => window.clearTimeout(timer);
-  }, [stage, setLab]);
+  }, [stage, setLab,reduced]);
 
   useEffect(() => {
     const bandResult = flooded
@@ -90,7 +92,17 @@ export function PigmentLab({ onReportData }: LabComponentProps) {
 
   const solutionColor = !ethanol ? '#c8d9d2' : !calcium ? '#b99a45' : '#409557';
   const solutionOpacity = !ethanol ? 0.25 : !silica ? 0.48 : 0.92;
-  const showBands = stage >= 4 && !flooded;
+  const showBands = stage >= 4 && !flooded && ethanol;
+  const action = [
+    {start:[254,82],end:[161,175],hint:'拖动研杵到叶片上研磨',run:grind},
+    {start:[168,169],end:[341,143],hint:'将提取液拖到漏斗中过滤',run:filter},
+    {start:[336,311],end:[530,258],hint:'将滤液拖到滤纸下端画线',run:()=>drawLine(false)},
+    {start:[529,72],end:[543,307],hint:'把滤纸拖向层析液，细线需保持在液面上方',run:()=>develop(false)}
+  ][stage];
+  const svgPoint=(event:React.PointerEvent<SVGSVGElement>)=>{
+    const matrix=event.currentTarget.getScreenCTM();
+    return matrix?new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse()):null;
+  };
   const consequences = [
     stage >= 1 && !calcium ? '滤液偏黄：叶绿素在研磨过程中受到破坏。' : '',
     stage >= 1 && !silica ? '滤液颜色偏浅：研磨不充分，色素提取量降低。' : '',
@@ -122,7 +134,24 @@ export function PigmentLab({ onReportData }: LabComponentProps) {
       </div>
 
       <div className="lab-visual lab-visual--pigment">
-        <svg viewBox="0 0 720 410" role="img" aria-label={`实验台示意图，${stageNames[stage]}。${consequences.join('')}`}>
+        {action&&<p className="px-4 pt-3 text-sm font-semibold" aria-live="polite">{action.hint}，也可使用下方操作按钮。</p>}
+        <svg viewBox="0 0 720 410" role="img"
+          onPointerDown={event=>{
+            const p=svgPoint(event);
+            if(!p||!action||Math.hypot(p.x-action.start[0],p.y-action.start[1])>76)return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setDrag({x:p.x,y:p.y});
+          }}
+          onPointerMove={event=>{if(!drag)return;const p=svgPoint(event);if(p)setDrag({x:p.x,y:p.y})}}
+          onPointerUp={event=>{
+            const p=svgPoint(event);
+            if(drag&&p&&action&&Math.hypot(p.x-action.end[0],p.y-action.end[1])<70){
+              if(stage===3&&p.y>328)develop(true);
+              else action.run();
+            }
+            setDrag(null);
+          }}
+          onPointerCancel={()=>setDrag(null)} aria-label={`实验台示意图，${stageNames[stage]}。${consequences.join('')}`}>
           <defs>
             <filter id="pigment-blur">
               <feGaussianBlur stdDeviation="2.2" />
@@ -192,10 +221,19 @@ export function PigmentLab({ onReportData }: LabComponentProps) {
                 );
               })}
             {stage < 4 && <text x="575" y="184" className="lab-svg-caption">等待层析</text>}
+            {stage >= 4 && !ethanol && !flooded && <text x="558" y="184" className="lab-svg-warning">色素未被提取</text>}
             {stage >= 4 && flooded && <text x="573" y="184" className="lab-svg-warning">色素溶入层析液</text>}
             <path d="M477 52 H581" className="lab-svg-outline" />
             <text x="488" y="385" className="lab-svg-caption">{stage >= 4 ? (flooded ? '液面高于细线' : '液面低于细线') : '层析装置'}</text>
           </g>
+          {action&&<g aria-hidden="true">
+            <circle cx={action.end[0]} cy={action.end[1]} r="42" stroke="var(--c-ink)" strokeDasharray="7 6" strokeWidth="3" fill="var(--c-mint)" fillOpacity=".35"/>
+            <g transform={`translate(${drag?.x??action.start[0]},${drag?.y??action.start[1]})`} style={{cursor:drag?'grabbing':'grab',touchAction:'none'}}>
+              <circle r="45" fill="transparent"/>
+              <circle r="27" fill="var(--c-butter)" stroke="var(--c-ink)" strokeWidth="3"/>
+              <path d="M-14 0H14M-14 0l6-6m-6 6l6 6M14 0l-6-6m6 6l-6 6M0-14V14M0-14l6 6m-6-6l-6 6M0 14l6-6m-6 6l-6-6" stroke="#1e1b3a" fill="none" strokeWidth="2.6" strokeLinecap="round"/>
+            </g>
+          </g>}
         </svg>
       </div>
 

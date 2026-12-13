@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import {create} from 'zustand';
 import { useAppStore } from '../../store/useAppStore';
 
 export const STEP_SECONDS = 8;
@@ -23,109 +24,53 @@ export function useReducedMotion(): boolean {
   return reduced;
 }
 
-/** 所有过程共用的确定性时钟：播放、步骤选择、速度与 1/24 秒逐帧步进。 */
-export function useProcessPlayback(stepCount: number, processId: string) {
-  const [step, setStep] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const [phase, setPhase] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  const reduced = useReducedMotion();
-  const frame = useRef(0);
+/** A single, seekable time source for both SVG paths and molecular stages. */
+export const useTransport=create<{id:string; seconds:number; speed:number; playing:boolean}>(()=>({
+  id:'',seconds:0,speed:1,playing:false
+}));
 
-  const select = useCallback((index: number) => {
-    setStep(Math.max(0, Math.min(stepCount - 1, index)));
-    setProgress(0);
-    setPhase(0);
-    setPlaying(false);
-  }, [stepCount]);
-
-  const move = useCallback((direction: number) => {
-    setStep(current => {
-      setProgress(0);
-      setPhase(0);
-      setPlaying(false);
-      return Math.max(0, Math.min(stepCount - 1, current + direction));
-    });
-  }, [stepCount]);
-
-  const seekFrame = useCallback((direction: number) => {
-    setPlaying(false);
-    setStep(current => {
-      let nextStep = current;
-      let nextProgress = progress + direction * FRAME_SECONDS / STEP_SECONDS;
-      if (nextProgress > 1 && current < stepCount - 1) {
-        nextStep += 1;
-        nextProgress = 0;
-      } else if (nextProgress < 0 && current > 0) {
-        nextStep -= 1;
-        nextProgress = 1;
-      }
-      setProgress(Math.max(0, Math.min(1, nextProgress)));
-      setPhase(value => Math.max(0, value + direction * FRAME_SECONDS / 5));
-      return nextStep;
-    });
-  }, [progress, stepCount]);
-
-  const toggle = useCallback(() => {
-    if (reduced) return;
-    setPlaying(value => !value);
-    if (step === stepCount - 1 && progress >= 1) {
-      setProgress(0);
-      setPhase(0);
-    }
-  }, [progress, reduced, step, stepCount]);
-
-  useEffect(() => {
-    select(0);
-    setSpeed(1);
-  }, [processId, select]);
-
-  useEffect(() => {
-    if (reduced) setPlaying(false);
-  }, [reduced]);
-
-  useEffect(() => {
-    if (!playing || reduced) return;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.1);
-      last = now;
-      setPhase(value => value + dt * speed / 5);
-      setProgress(value => {
-        const next = value + dt * speed / STEP_SECONDS;
-        if (next < 1) return next;
-        if (step < stepCount - 1) {
-          setStep(step + 1);
-          return 0;
-        }
-        setPlaying(false);
-        return 1;
-      });
-      frame.current = requestAnimationFrame(tick);
+export function useProcessPlayback(stepCount:number,processId:string){
+  const reduced=useReducedMotion();
+  const {seconds,speed,playing}=useTransport();
+  const duration=stepCount*STEP_SECONDS;
+  const step=Math.min(stepCount-1,Math.floor(seconds/STEP_SECONDS));
+  const progress=Math.min(1,seconds/STEP_SECONDS-step);
+  const seek=useCallback((t:number)=>{
+    useTransport.setState({seconds:Math.max(0,Math.min(t,duration)),playing:false});
+  },[duration]);
+  const select=useCallback((index:number)=>seek(Math.max(0,Math.min(index,stepCount-1))*STEP_SECONDS),[stepCount,seek]);
+  const move=useCallback((direction:number)=>select(step+direction),[select,step]);
+  const seekFrame=useCallback((direction:number)=>seek((Math.round(seconds/FRAME_SECONDS)+direction)*FRAME_SECONDS),[seconds,seek]);
+  const scrub=useCallback((v:number)=>seek((step+Math.min(step===stepCount-1?1:.999999,v))*STEP_SECONDS),[step,seek,stepCount]);
+  const toggle=useCallback(()=>{
+    if(!reduced)useTransport.setState(s=>({playing:!s.playing,seconds:s.seconds>=duration?0:s.seconds}));
+  },[reduced,duration]);
+  const setSpeed=useCallback((value:number)=>useTransport.setState({speed:value}),[]);
+  useEffect(()=>{
+    useTransport.setState({id:processId,seconds:0,speed:1,playing:false});
+    return ()=>useTransport.setState({playing:false});
+  },[processId]);
+  useEffect(()=>{if(reduced)useTransport.setState({playing:false})},[reduced]);
+  const frame=useRef(0);
+  useEffect(()=>{
+    if(!playing || reduced)return;
+    let last=performance.now();
+    const tick=(now:number)=>{
+      const dt=Math.min((now-last)/1000,.12);
+      last=now;
+      const state=useTransport.getState();
+      if(!state.playing)return;
+      const t=Math.min(duration,state.seconds+dt*state.speed);
+      useTransport.setState({seconds:t,playing:t<duration});
+      if(t<duration)frame.current=requestAnimationFrame(tick);
     };
-    frame.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame.current);
-  }, [playing, reduced, speed, step, stepCount]);
-
-  const scrub = useCallback((value: number) => {
-    setPlaying(false);
-    setProgress(Math.max(0, Math.min(1, value)));
-    setPhase(value * STEP_SECONDS / 5);
-  }, []);
-
-  return {
-    step,
-    progress,
-    phase,
-    playing,
-    speed,
-    setSpeed,
-    select,
-    move,
-    seekFrame,
-    toggle,
-    scrub,
-    reduced,
-  };
+    const view=document.querySelector('.process-layout');
+    const observer=new IntersectionObserver(([entry])=>{
+      if(!entry.isIntersecting)useTransport.setState({playing:false});
+    });
+    if(view)observer.observe(view);
+    frame.current=requestAnimationFrame(tick);
+    return ()=>{cancelAnimationFrame(frame.current);observer.disconnect()};
+  },[playing,reduced,duration]);
+  return {step,progress,phase:seconds/5,playing,speed,setSpeed,select,move,seekFrame,toggle,scrub,reduced};
 }
