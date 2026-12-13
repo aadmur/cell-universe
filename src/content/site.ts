@@ -20,15 +20,15 @@ export const site = {
     {
       id: 'journey',
       label: '十的次方之旅',
-      short: '旅程',
+      short: '缩放之旅',
       to: '/',
       universe: '主线',
-      desc: '叶片 → 叶肉 → 细胞 → 叶绿体 → 基粒 → 分子机器，跨越约七个数量级的连续缩放。',
+      desc: '玉米 → 叶片 → 叶肉 → 细胞 → 叶绿体 → 基粒 → 分子机器，跨越约八个数量级的连续缩放。',
     },
     {
       id: 'atlas',
       label: '细胞全景图谱',
-      short: '图谱',
+      short: '细胞图谱',
       to: '/atlas',
       universe: '宇宙一',
       desc: '二十二组结构的野外指南卡、动植物细胞对照与尺度宇宙。',
@@ -36,7 +36,7 @@ export const site = {
     {
       id: 'theater',
       label: '双细胞器剧场',
-      short: '剧场',
+      short: '细胞器剧场',
       to: '/theater/chloroplast',
       universe: '宇宙二',
       desc: '叶绿体与线粒体的剖切舞台，镜头可以穿入膜内看分子机器。',
@@ -44,7 +44,7 @@ export const site = {
     {
       id: 'processes',
       label: '生命过程剧场',
-      short: '过程',
+      short: '生命过程',
       to: '/processes/photosynthesis',
       universe: '宇宙三',
       desc: '八条动态过程：光合、呼吸、蛋白质分拣、分裂、水分、质壁分离、光呼吸、环流。',
@@ -52,7 +52,7 @@ export const site = {
     {
       id: 'lab',
       label: '虚拟实验室',
-      short: '实验',
+      short: '实验室',
       to: '/lab/pigment',
       universe: '宇宙四',
       desc: '四个可以犯错的实验：色素提取分离、光合强度、质壁分离、观察有丝分裂。',
@@ -68,7 +68,7 @@ export const site = {
     {
       id: 'classroom',
       label: '教室与工具',
-      short: '教室',
+      short: '教室工具',
       to: '/classroom',
       universe: '宇宙六',
       desc: '教师投影模式、词汇表、学习路径与数据导出。',
@@ -138,7 +138,7 @@ export const seo: Record<string, SeoMeta> = {
   '/': {
     title: `${base}｜从叶片到分子的十的次方之旅`,
     description:
-      '一条连续缩放的长镜头：从厘米级的叶片一路推近到 10 纳米级的光系统与 ATP 合酶，沿途经过叶肉组织、单个植物细胞、叶绿体与类囊体基粒。',
+      '一条连续缩放的长镜头：从米级的玉米植株经叶片一路推近到 10 纳米级的光系统与 ATP 合酶，沿途经过叶肉组织、单个植物细胞、叶绿体与类囊体基粒。',
   },
   '/atlas': {
     title: `细胞全景图谱｜${base}`,
@@ -153,7 +153,7 @@ export const seo: Record<string, SeoMeta> = {
   '/theater/chloroplast': {
     title: `叶绿体剧场｜${base}`,
     description:
-      '叶绿体剖切舞台：双层膜、基质、基粒与基质片层、环状 DNA 与淀粉粒；镜头可穿入类囊体膜，观看光系统Ⅱ到 ATP 合酶的电子传递。',
+      '叶绿体剖切舞台：双层膜、基质、基粒与基质片层、环状 DNA 与淀粉粒；镜头可穿入类囊体膜，观看光系统间的电子传递与 ATP 合酶的旋转。',
   },
   '/theater/mitochondrion': {
     title: `线粒体剧场｜${base}`,

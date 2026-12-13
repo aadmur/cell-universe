@@ -71,33 +71,16 @@ export function getLeafTexture(): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  // 侧脉：从主脉斜向叶缘
-  const veins = 11;
-  for (let i = 0; i < veins; i++) {
-    const x0 = w * (0.08 + (0.82 * i) / veins);
-    for (const side of [-1, 1]) {
-      const reach = h * 0.5;
-      const x1 = x0 + w * 0.12;
-      ctx.strokeStyle = 'rgba(225, 245, 200, 0.75)';
-      ctx.lineWidth = 4.5 - i * 0.18;
-      ctx.beginPath();
-      ctx.moveTo(x0, h / 2);
-      ctx.quadraticCurveTo(x0 + w * 0.07, h / 2 + side * reach * 0.55, x1, h / 2 + side * reach);
-      ctx.stroke();
-      // 次级分支
-      for (let k = 1; k <= 3; k++) {
-        const u = k / 4;
-        const bx = x0 + (x1 - x0) * u * 0.9;
-        const by = h / 2 + side * reach * u;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(bx, by);
-        ctx.lineTo(bx + w * 0.04, by + side * reach * 0.16);
-        ctx.stroke();
-      }
-    }
+  // Parallel veins in a short maize blade segment.
+  for(let i=1;i<42;i++){
+    const yy=i*h/42;
+    ctx.strokeStyle=i%6?'rgba(225,255,180,.35)':'rgba(235,255,180,.7)';
+    ctx.lineWidth=i%6?1.6:4;
+    ctx.beginPath();
+    ctx.moveTo(0,yy);
+    ctx.quadraticCurveTo(w/2,yy+4,w,yy);
+    ctx.stroke();
   }
-
   // 主脉
   ctx.strokeStyle = 'rgba(235, 248, 205, 0.95)';
   ctx.lineWidth = 9;

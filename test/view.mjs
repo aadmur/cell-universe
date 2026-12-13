@@ -7,6 +7,7 @@ for(let width of widths.map(Number)){
  page.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.text().slice(0,500))});
  await page.goto('http://127.0.0.1:'+(process.env.PORT||'4173')+target);
  await page.waitForSelector('main');
+ if(process.env.DARK)await page.getByRole('button',{name:/主题：/}).click();
  await page.waitForTimeout(1000);
  console.log(await page.evaluate(()=>[document.body.scrollWidth,document.querySelector('canvas')?.getBoundingClientRect(),document.body.innerText.slice(0,100)]));
  await page.screenshot({path:'test-results/screen'+width+'.png',timeout:40000});

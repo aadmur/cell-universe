@@ -57,9 +57,9 @@ export function buildTissue(heroChloroplastInCell: THREE.Vector3): TissueModel {
   group.name = 'tissue';
   const rand = mulberry32(19);
 
-  const wallGeo = new RoundedBoxGeometry(1, 1, 1, 2, 0.2);
+  const wallGeo = new RoundedBoxGeometry(1, 1, 1, 1, 0.2);
   const plateGeo = new THREE.BoxGeometry(1, 1, 1);
-  const dotGeo = new THREE.SphereGeometry(1, 8, 6);
+  const dotGeo = new THREE.IcosahedronGeometry(1, 0);
 
   const walls: Record<Kind, THREE.Matrix4[]> = { epi: [], pal: [], spo: [], lep: [] };
   const inners: Record<Kind, THREE.Matrix4[]> = { epi: [], pal: [], spo: [], lep: [] };
@@ -136,11 +136,11 @@ export function buildTissue(heroChloroplastInCell: THREE.Vector3): TissueModel {
         continue;
       }
       if (row.kind === 'pal') {
-        const offset = rowIndex === 1 ? 0.0178 : 0;
+        const offset = rowIndex === 1 ? 0.0189 : 0;
         for (let i = 0; i < 28; i++) {
           const a = -0.483 + offset + 0.0357 * i;
-          if (crossesVein && Math.abs(a - VEIN_X) < 0.046 + row.w / 2) continue;
-          const isHero = facing === 'z+' && rowIndex === 1 && Math.abs(a) < 0.037;
+          if (crossesVein && Math.abs(Math.abs(a) - VEIN_X) < 0.07 + row.w / 2) continue;
+          const isHero = facing === 'z+' && rowIndex === 1 && Math.abs(a) < 0.017;
           if (isHero) {
             addCell('pal', 0, row, facing, { w: 0.04, depth: 0.034, isHero: true });
             continue;
@@ -156,7 +156,7 @@ export function buildTissue(heroChloroplastInCell: THREE.Vector3): TissueModel {
         const centre = a + w / 2;
         a += w + 0.004 + rand() * 0.012;
         if (centre + w / 2 > 0.5) break;
-        if (crossesVein && Math.abs(centre - VEIN_X) < 0.046 + w / 2) continue;
+        if (crossesVein && Math.abs(Math.abs(centre) - VEIN_X) < 0.07 + w / 2) continue;
         addCell('spo', centre, row, facing, { w, depth: w * (0.8 + rand() * 0.3), rot: (rand() - 0.5) * 0.3 });
       }
     }
@@ -197,7 +197,7 @@ export function buildTissue(heroChloroplastInCell: THREE.Vector3): TissueModel {
   assemble(dots, dotGeo, COLORS.leaf, 0);
 
   // ---- 内部填充：让细胞之间的缝隙看起来是深处的组织
-  const filler = new THREE.Mesh(new THREE.BoxGeometry(0.966, 0.158, 0.966), toon(0x8fc79b));
+  const filler = new THREE.Mesh(new THREE.BoxGeometry(0.966, 0.158, 0.92), toon(0x8fc79b));
   filler.position.set(0, -0.101, 0);
   group.add(filler);
 
@@ -207,6 +207,14 @@ export function buildTissue(heroChloroplastInCell: THREE.Vector3): TissueModel {
   sheath.rotation.x = Math.PI / 2;
   sheath.position.set(VEIN_X, -0.108, 0);
   vein.add(sheath);
+  // A ring of bundle sheath cells around each longitudinal vein.
+  for(let i=0;i<12;i++){
+    const a=Math.PI*i/6;
+    const cell=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,1.004,10),toon(0x6ac17b));
+    cell.rotation.x=Math.PI/2;
+    cell.position.set(VEIN_X+.053*Math.cos(a),-.108+.053*Math.sin(a),0);
+    vein.add(cell);
+  }
   const xylemMat = toon(0xffb38a);
   for (const [dx, dy, r] of [
     [-0.016, 0.014, 0.012],
@@ -226,6 +234,9 @@ export function buildTissue(heroChloroplastInCell: THREE.Vector3): TissueModel {
     vein.add(cell);
   }
   group.add(vein);
+  const other=vein.clone();
+  other.position.x=-2*VEIN_X;
+  group.add(other);
 
   // ---- 气孔：下表皮上的保卫细胞对
   const guards: THREE.Mesh[] = [];

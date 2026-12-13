@@ -1,6 +1,7 @@
 /** 把纳米长度写成带单位的通俗读数。 */
 export function formatNm(nm: number): string {
   const trim = (v: number) => `${Number(v.toPrecision(2))}`;
+  if (nm >= 1e9) return `${trim(nm / 1e9)} 米`;
   if (nm >= 1e7) return `${trim(nm / 1e7)} 厘米`;
   if (nm >= 1e6) return `${trim(nm / 1e6)} 毫米`;
   if (nm >= 1e3) return `${trim(nm / 1e3)} 微米`;

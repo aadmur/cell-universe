@@ -257,6 +257,9 @@ export function buildThylakoid(opts: { calvin: boolean }): ThylakoidModel {
   const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.4, 12), toon(COLORS.butter));
   stalk.position.set(0, -1.8, 0);
   atpase.add(stalk);
+  const stripe=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,1.38,8),toon(COLORS.coral));
+  stripe.position.x=.406;
+  stalk.add(stripe);
   const peripheral = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.6, 8), toon(COLORS.butter));
   peripheral.position.set(1.5, -1.4, -0.4);
   atpase.add(peripheral);
@@ -634,9 +637,12 @@ export function buildThylakoid(opts: { calvin: boolean }): ThylakoidModel {
       const flash = 0.5 + 0.5 * Math.sin(t * 5.2);
       ps2Antenna.mat.userData.pulse = 0.15 + 0.5 * flash * flash;
       ps1Antenna.mat.userData.pulse = 0.15 + 0.5 * (1 - flash) * (1 - flash);
-      // ATP 合酶：CF₁ 六聚体与中心柄一起旋转。
+      // The c ring and the central shaft rotate inside the stationary CF1 head.
       const spin = t * 1.1;
-      cf1.rotation.y = spin;
+      for(let i=0;i<cf1.children.length;i++){
+        const q=1+.07*Math.cos(spin*3+i*Math.PI/3);
+        cf1.children[i].scale.y=q;
+      }
       cRing.rotation.y = spin;
       stalk.rotation.y = spin;
       causticsMap.offset.x = (t * 0.02) % 1;

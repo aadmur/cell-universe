@@ -81,7 +81,7 @@ export function buildGranumStack(discs: number): { group: THREE.Group; update(t:
     mesh.instanceMatrix.needsUpdate = true;
     group.add(mesh);
   }
-  addInstancedOutline(discsMesh, 0.011);
+  addInstancedOutline(discsMesh, 0.002);
 
   return {
     group,
@@ -144,7 +144,7 @@ export function buildChloroplastModel(): ChloroplastModel {
   const shellGeo = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, thetaStart, Math.PI - thetaStart);
   shellGeo.scale(A, B, C);
   const shell = new THREE.Mesh(uvWorld(shellGeo, 14, 6), toon(COLORS.leaf));
-  addOutline(shell, 0.14);
+  addOutline(shell, 0.045);
   group.add(shell);
 
   // 切面：基质、内膜、膜间隙、外膜。

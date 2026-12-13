@@ -1,3 +1,5 @@
+import type {Stage} from '../three/runtime';
+import {useAppStore} from '../store/useAppStore';
 import { site } from '../content/site';
 import type { Theme } from '../store/useAppStore';
 import { formatNm } from './format';
@@ -132,4 +134,17 @@ export async function exportPoster(options: PosterOptions): Promise<void> {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function saveStage(stage:Stage,title:string,subject:string,nmPerUnit:number) {
+  const view=stage.viewHeightUnits()*nmPerUnit;
+  const target=view*.19;
+  const step=10**Math.floor(Math.log10(target));
+  const barNm=([5,2,1].find(k=>k*step<=target)??1)*step;
+  return exportPoster({
+    image:stage.capture(PLATE,PLATE),kicker:site.title,title,
+    subtitle:subject+' · 焦平面参考尺，局部结构经教学放大',
+    barNm,barPx:PLATE*barNm/view,theme:useAppStore.getState().theme,
+    fileName:subject+'-标本海报.png'
+  });
 }

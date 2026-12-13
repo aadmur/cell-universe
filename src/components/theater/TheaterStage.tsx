@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Minus, Plus, RotateCcw } from 'lucide-react';
+import { useRef } from 'react';
+import { Download, Minus, Plus, RotateCcw } from 'lucide-react';
 import { useStage } from '../../lib/useStage';
 import type { TheaterMeta } from '../../content/theaters';
 import { createTheaterScene } from '../../three/theater/TheaterScene';
@@ -9,6 +9,7 @@ interface Props {
   view: 'organelle' | 'membrane';
   activeStep: number;
   playing: boolean;
+  time?:number;
   labelsOn: boolean;
   onSelectStep: (step: number) => void;
 }
@@ -47,11 +48,10 @@ function TheaterFallback({ meta, view }: { meta: TheaterMeta; view: Props['view'
 }
 
 export function TheaterStage(props: Props) {
-  const [lost, setLost] = useState(false);
   const propsRef = useRef(props);
   propsRef.current = props;
   const { containerRef, canvasRef, labelRef, apiRef, failed } = useStage(
-    elements => createTheaterScene(elements, () => ({ ...propsRef.current, onLost: () => setLost(true) })),
+    elements => createTheaterScene(elements, () => ({ ...propsRef.current, onLost: () => undefined })),
     [props.meta.id],
   );
   return <div className="theater-stage-wrap">
@@ -59,12 +59,13 @@ export function TheaterStage(props: Props) {
       <canvas ref={canvasRef} className="cell-stage__canvas" tabIndex={0} role="img"
         aria-label={`${props.meta.title}实时三维场景，可拖动旋转，使用加减按钮缩放`} />
       <div ref={labelRef} className="cell-stage__labels" />
-      {(failed || lost) && <TheaterFallback meta={props.meta} view={props.view} />}
+      {(failed) && <TheaterFallback meta={props.meta} view={props.view} />}
     </div>
     <div className="theater-stage-tools hud">
       <button type="button" onClick={() => apiRef.current?.zoom(0.84)} aria-label="放大三维场景"><Plus size={17} /></button>
       <button type="button" onClick={() => apiRef.current?.zoom(1.18)} aria-label="缩小三维场景"><Minus size={17} /></button>
       <button type="button" onClick={() => apiRef.current?.reset()} aria-label="重置视角"><RotateCcw size={15} /></button>
+      {!failed && <button onClick={()=>void apiRef.current?.poster()} aria-label="导出海报"><Download size={16}/></button>}
     </div>
   </div>;
 }

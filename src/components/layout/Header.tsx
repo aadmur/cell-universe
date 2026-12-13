@@ -7,6 +7,7 @@ import {
   Moon,
   Search,
   Sparkles,
+  Settings2,
   Sun,
   Volume2,
   VolumeX,
@@ -25,6 +26,7 @@ const QUALITY_OPTIONS: Array<{ id: QualitySetting; label: string }> = [
 ];
 
 export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
+  const [settings,setSettings]=useState(false);
   const [drawer, setDrawer] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
@@ -40,6 +42,7 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
 
   useEffect(() => {
     setDrawer(false);
+    setSettings(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
@@ -51,53 +54,42 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [drawer]);
 
-  const iconButton =
-    'riso-pill ink-press grid h-11 w-11 shrink-0 place-items-center bg-card lg:h-9 lg:w-9';
+  const iconButton = 'top-tool ink-press grid h-11 w-11 shrink-0 place-items-center';
+  useEffect(()=>{
+    if(!settings)return;
+    const close=(e:Event)=>{if(!(e.target as HTMLElement).closest('.site-settings'))setSettings(false)};
+    const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setSettings(false)};
+    document.addEventListener('pointerdown',close);
+    document.addEventListener('keydown',esc);
+    return ()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',esc)};
+  },[settings]);
 
   return (
     <>
-      <header className="sticky top-0 z-40 h-[60px] border-b-2 border-ink bg-paper/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-full max-w-[1280px] items-center gap-2 px-3 lg:gap-3 lg:px-6">
+      <header className="site-top sticky top-0 z-40 border-b-2 border-ink bg-paper/95 backdrop-blur-sm">
+        <div className="site-top-inner">
           <Link to="/" className="flex shrink-0 items-center gap-2">
-            <span className="on-accent grid h-8 w-8 place-items-center rounded-[8px] border-2 border-ink bg-coral font-display text-sm font-bold leading-none">
-              胞
-            </span>
-            <span className="font-display text-base font-bold tracking-tight">{site.brand}</span>
+            <img src="/tree.svg" alt="" width="44" height="44" />
+            <span className="wordmark">{site.brand}</span>
           </Link>
 
-          <span className="hidden shrink-0 font-mono text-[11px] uppercase tracking-[0.08em] text-ink/70 2xl:inline">
-            {site.courseTag}
-          </span>
-
-          <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="章节导航">
+          <nav className="site-nav hidden lg:flex" aria-label="章节导航">
             {site.chapters.map((chapter) => (
-              <NavLink
-                key={chapter.id}
-                to={chapter.to}
-                end={chapter.to === '/'}
-                className={({ isActive }) =>
-                  `rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
-                    isActive ? 'bg-butter on-accent' : 'text-ink/80 hover:bg-butter/50 hover:text-ink'
-                  }`
-                }
-              >
+              <NavLink key={chapter.id} to={chapter.to} title={chapter.label}
+                className={location.pathname===chapter.to || (chapter.id!=='journey' && location.pathname.split('/')[1]===chapter.to.split('/')[1]) || (location.pathname==='/scale' && chapter.id==='atlas')?'here':''}>
                 {chapter.short}
               </NavLink>
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-1.5 lg:ml-2 lg:gap-2">
+          <div className="top-tools flex items-center">
             <button
               type="button"
               onClick={onOpenSearch}
               aria-label={site.ui.search}
-              className="riso-pill ink-press hidden h-9 items-center gap-1.5 bg-card px-3 text-xs font-semibold sm:flex"
-            >
-              <Search className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">{site.ui.search}</span>
-              <kbd className="hidden rounded border border-ink/30 px-1 font-mono text-[10px] xl:inline">
-                Ctrl K
-              </kbd>
+              className="top-search hidden sm:flex">
+              <Search size={19} />
+              <kbd className="hidden xl:inline">Ctrl K</kbd>
             </button>
 
             <button
@@ -124,29 +116,14 @@ export function Header({ onOpenSearch }: { onOpenSearch: () => void }) {
               {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </button>
 
-            <button
-              type="button"
-              onClick={() => setMotion(!motion)}
-              aria-pressed={motion}
-              aria-label={motion ? site.ui.motionOn : site.ui.motionOff}
-              title={motion ? site.ui.motionOn : site.ui.motionOff}
-              className={`${iconButton} teacher-hide hidden xl:grid`}
-            >
-              <Activity className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTeacher(!teacher)}
-              aria-pressed={teacher}
-              aria-label={site.ui.teacher}
-              title={site.ui.teacher}
-              data-active={teacher}
-              className={`${iconButton} teacher-hide hidden sm:grid`}
-            >
-              <Monitor className="h-4 w-4" />
-            </button>
-
+            <div className="site-settings relative hidden lg:block teacher-hide">
+              <button className={iconButton} onClick={()=>setSettings(!settings)} aria-expanded={settings} title="显示设置" aria-label="显示设置"><Settings2 size={20}/></button>
+              {settings && <div className="riso-card absolute right-0 top-full w-72 space-y-3 p-4">
+                <QualityPicker/>
+                <button className="flex items-center gap-2 py-2" aria-pressed={motion} onClick={()=>setMotion(!motion)}><Activity size={18}/>{motion ? site.ui.motionOn : site.ui.motionOff}</button>
+                <button className="flex items-center gap-2 py-2" onClick={()=>{setTeacher(true);setSettings(false)}}><Monitor size={18}/>{site.ui.teacher}</button>
+              </div>}
+            </div>
             <button
               type="button"
               onClick={() => setDrawer(true)}

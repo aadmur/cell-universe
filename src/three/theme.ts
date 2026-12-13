@@ -21,8 +21,8 @@ export const THEME_3D = {
     sun: 0xcfdcff,
     sunIntensity: 0.78,
     fogDensity: 0.011,
-    bloom: 0.78,
-    bloomThreshold: 0.42,
+    bloom: 0.37,
+    bloomThreshold: 0.56,
     blur: 5,
     grain: 0.004,
   },
@@ -58,14 +58,14 @@ export function toTheater(
   const paperLike = hsl.l > 0.82;
   const base = paperLike
     ? new THREE.Color().setHSL(0.63, 0.5, 0.1)
-    : new THREE.Color().setHSL(hsl.h, hsl.s * 0.92, hsl.l * 0.36);
+    : new THREE.Color().setHSL(hsl.h, hsl.s * 0.92, hsl.l * 0.24);
   const glow = paperLike
     ? new THREE.Color().setHSL(hsl.h, 0.55, 0.3)
     : new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.08), Math.min(0.6, hsl.l * 0.82 + 0.08));
   return {
     color: override?.color ?? base.getHex(),
     emissive: override?.emissive ?? glow.getHex(),
-    emissiveIntensity: override?.emissiveIntensity ?? (paperLike ? 0.1 : 0.5),
+    emissiveIntensity: override?.emissiveIntensity ?? (paperLike ? 0.06 : 0.31),
   };
 }
 

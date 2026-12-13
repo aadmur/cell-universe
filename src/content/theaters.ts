@@ -71,7 +71,7 @@ export const theaters: TheaterMeta[] = [
       },
       {
         id: 'atp', number: '4', title: 'H⁺ 回流驱动 ATP 合酶', where: '类囊体薄膜 · ATP 合酶',
-        summary: 'H⁺ 顺电化学梯度经 ATP 合酶从类囊体腔回到基质，推动 CF₀ / CF₁ 转动，催化 ADP 与 Pi 合成 ATP。',
+        summary: 'H⁺ 顺电化学梯度经 ATP 合酶从类囊体腔回到基质，驱动 CF₀ 的 c 环和伸入 CF₁ 的中心轴转动，催化 ADP 与 Pi 合成 ATP。',
         watch: 'H⁺ 穿过 ATP 合酶，转子旋转，黄色 ATP 脉冲流向基质。',
         exam: ['ATP 合酶利用 H⁺ 梯度合成 ATP', '光反应形成 ATP 与 NADPH'],
       },

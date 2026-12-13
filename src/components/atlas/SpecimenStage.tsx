@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Minus, Plus, RotateCcw, Tags } from 'lucide-react';
+import {saveStage} from '../../lib/poster';
+import { Download, Minus, Plus, RotateCcw, Tags } from 'lucide-react';
 import { structureById, structures } from '../../content/atlas';
 import type { StructureId } from '../../content/types';
 import { StageView, useStage, type StageApi } from '../../lib/useStage';
@@ -17,12 +18,12 @@ interface SpecimenStageProps {
 interface SpecimenApi extends StageApi {
   focus(id: StructureId): void;
   zoom(factor: number): void;
+  poster(): void;
   reset(): void;
 }
 
 export function SpecimenStage({ activeId, onSelect }: SpecimenStageProps) {
   const [labelsOn, setLabelsOn] = useState(true);
-  const [contextLost, setContextLost] = useState(false);
   const propsRef = useRef({ activeId, labelsOn, onSelect });
   propsRef.current = { activeId, labelsOn, onSelect };
 
@@ -69,7 +70,7 @@ export function SpecimenStage({ activeId, onSelect }: SpecimenStageProps) {
         minRadius: 18,
         maxRadius: 130,
         panLimit: 38,
-        onReset: () => propsRef.current.onSelect('overview'),
+        onReset: () => {focus('overview');propsRef.current.onSelect('overview')},
       },
       build(ctx) {
         specimen = buildSpecimen();
@@ -91,6 +92,7 @@ export function SpecimenStage({ activeId, onSelect }: SpecimenStageProps) {
         const anchor = specimen && focused !== 'overview' ? specimen.anchors[focused]() : null;
         marker.visible = anchor !== null;
         if (anchor) {
+          if ((focused==='chloroplast'||focused==='mitochondria')&&!ctx.orbit.dragging)ctx.orbit.goal.target.copy(anchor);
           marker.position.copy(anchor);
           marker.quaternion.copy(ctx.camera.quaternion);
           const pulse = ctx.reduced() ? 1 : 1 + Math.sin(time * 3.2) * 0.08;
@@ -107,7 +109,7 @@ export function SpecimenStage({ activeId, onSelect }: SpecimenStageProps) {
         ctx.camera.fov = width < 560 || height < 430 ? 48 : 38;
         ctx.camera.updateProjectionMatrix();
       },
-      onContextLost: () => setContextLost(true),
+
     });
     stage.start();
     focus(propsRef.current.activeId);
@@ -115,6 +117,7 @@ export function SpecimenStage({ activeId, onSelect }: SpecimenStageProps) {
     return {
       focus,
       zoom: (factor) => stage?.orbit.zoom(factor),
+      poster: () => { if(stage)void saveStage(stage,'细胞全景图谱',structureById(focused).short,1000); },
       reset: () => {
         propsRef.current.onSelect('overview');
         focus('overview');
@@ -137,7 +140,7 @@ export function SpecimenStage({ activeId, onSelect }: SpecimenStageProps) {
           containerRef={containerRef}
           canvasRef={canvasRef}
           labelRef={labelRef}
-          failed={failed || contextLost}
+          failed={failed}
           ariaLabel={`可交互三维植物细胞标本，当前聚焦${active.name}`}
           fallbackText={`${active.name}：${active.summary} 观察提示：${active.watch}`}
         >
@@ -182,7 +185,7 @@ export function SpecimenStage({ activeId, onSelect }: SpecimenStageProps) {
             >
               <Tags aria-hidden="true" /> {labelsOn ? '隐藏标注' : '显示标注'}
             </button>
-            <span>拖动环绕 · 双指缩放</span>
+            {!failed && <button className="riso-pill" onClick={()=>apiRef.current?.poster()} aria-label="导出海报"><Download size={16}/>海报</button>}
           </div>
         </StageView>
       </div>

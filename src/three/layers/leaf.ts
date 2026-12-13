@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { addOutline, toon } from '../materials';
+import { toon } from '../materials';
 import { COLORS } from '../palette';
 import { getLeafTexture } from '../textures';
 
@@ -9,10 +9,10 @@ const smoothstep = (a: number, b: number, x: number) => {
 };
 
 /** 叶片半宽（厘米）：基部圆钝、先端渐尖。 */
-const halfWidth = (u: number) => 1.75 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), 0.72) * (1 - 0.28 * u) + 0.015;
+const halfWidth = (u:number) => 1.57 * (1-.12*u+.035*Math.sin(u*5));
 
 /**
- * 叶片层：一片约 6 厘米长的叶子，坐标单位为厘米。
+ * 叶片层：截取约 6 厘米长的玉米叶段，坐标单位为厘米。
  * 原点附近是平的，组织块就坐落在这里；叶面比原点低 0.03 毫米，避免与组织块顶面重叠。
  */
 export function buildLeaf(): { group: THREE.Group; update(t: number): void } {
@@ -55,20 +55,13 @@ export function buildLeaf(): { group: THREE.Group; update(t: number): void } {
   geo.setIndex(indices);
   geo.computeVertexNormals();
 
-  const bladeMat = toon(COLORS.leaf, {
+  const bladeMat = toon(0xe2ffda, {
     map: getLeafTexture(),
     side: THREE.DoubleSide,
     emissive: 0x000000,
   });
   const blade = new THREE.Mesh(geo, bladeMat);
   group.add(blade);
-
-  // 叶柄
-  const petiole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.085, 1.5, 12), toon(COLORS.leaf));
-  petiole.rotation.z = Math.PI / 2 - 0.16;
-  petiole.position.set(-3.72, -0.14, 0);
-  addOutline(petiole, 0.03);
-  group.add(petiole);
 
   // 叶缘的墨线
   for (const side of [-1, 1]) {

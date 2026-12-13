@@ -9,13 +9,14 @@ import { buildLeaf } from '../layers/leaf';
 import { buildThylakoid } from '../layers/thylakoid';
 import { buildTissue, type TissueModel } from '../layers/tissue';
 import { prepareFade, releaseScope, setFade, withScope } from '../materials';
-import { COLORS, polar } from '../palette';
+import { COLORS } from '../palette';
 import { Stage, type StageContext } from '../runtime';
-import { buildSpecimen } from '../specimen';
+import {buildPlate,greenFocus} from '../layers/plate';
+import {buildMaize} from '../layers/maize';
 import { getGlowTexture, mulberry32 } from '../textures';
 import { trackPulse } from '../theme';
 
-export const DEPTH_MIN = 1.0;
+export const DEPTH_MIN = -0.5;
 export const DEPTH_MAX = 7.62;
 
 export interface JourneyHud {
@@ -32,6 +33,7 @@ export interface JourneySceneProps {
   getDepth: () => number;
   labelsOn: boolean;
   onHud?: (hud: JourneyHud) => void;
+  onReset?: () => void;
   onZoom?: (factor: number) => void;
   onSelectStructure?: (id: StructureId) => void;
   /** 叶片与组织层构建完成（入场镜头可以开始）。 */
@@ -68,22 +70,17 @@ const smooth = (a: number, b: number, x: number) => {
 };
 
 /** 主角叶绿体在细胞里的位置（微米）。 */
-export const HERO_CHLOROPLAST = polar(110, 17, 7);
+export const HERO_CHLOROPLAST = greenFocus;
 /** 朝向相机倾斜，让剖面正对镜头。 */
-const HERO_TILT = 0.6;
+const HERO_TILT = 0.22;
 
 /** 每站的相机角度：theta 为方位角，phi 为与竖直方向的夹角。 */
 const CAMERA_KEYS: Array<{ d: number; theta: number; phi: number }> = [
-  { d: stopDepth(journey.stops[0]), theta: 0.35, phi: 0.95 },
-  { d: stopDepth(journey.stops[1]), theta: 0.25, phi: 1.12 },
-  { d: stopDepth(journey.stops[2]), theta: 0, phi: 1.2 },
-  { d: stopDepth(journey.stops[3]), theta: 0.1, phi: 0.8 },
-  { d: stopDepth(journey.stops[4]), theta: 0.18, phi: 1.08 },
-  { d: stopDepth(journey.stops[5]), theta: 0, phi: 1.5 },
-];
+  [0.13,1.52],[0.3,.78],[0.25,1.15],[-.29,.69],[.1,.85],[.18,1.08],[0,1.5]
+].map(([theta,phi],i)=>({d:stopDepth(journey.stops[i]),theta,phi}));
 
 /** 层与层之间的交接深度：在这里粒子最浓。 */
-const HANDOFFS = [2.1, 3.95, 5.0, 6.15, 7.15];
+const HANDOFFS = [.58, 2.22, 3.97, 4.93, 6.12, 7.16];
 
 function cameraAt(d: number): { theta: number; phi: number } {
   const keys = CAMERA_KEYS;
@@ -110,18 +107,16 @@ function niceBar(viewNm: number, height: number): { barNm: number; barPx: number
   return { barNm: base, barPx: base / nmPerPx };
 }
 
-export const CELL_DEPTH = stopDepth(journey.stops[2]);
+export const CELL_DEPTH = stopDepth(journey.stops[3]);
 
 function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
   let depth = CELL_DEPTH;
   let first = true;
   let thetaOffset = 0;
   let phiOffset = 0;
-  let lastBasePhi = CAMERA_KEYS[2].phi;
+  let lastBasePhi = CAMERA_KEYS[3].phi;
   let radius = 3.2;
   let tissue: TissueModel | null = null;
-  let cellLayer: Layer | null = null;
-  let cellAnchors: Record<StructureId, () => THREE.Vector3> | null = null;
   let fx: JourneyFx | null = null;
   let cellOpacity = 0;
   let lastHud = { depth: -1, barNm: -1 };
@@ -137,8 +132,6 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
   };
   const lookTarget = new THREE.Vector3();
   const tmp = new THREE.Vector3();
-  const toCamera = new THREE.Vector3();
-  const outward = new THREE.Vector3();
 
   const addLayer = (ctx: StageContext, layer: Layer) => {
     layer.materials = prepareFade(layer.group);
@@ -154,36 +147,37 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
     near: 0.05,
     far: 120,
     orbit: {
-      minRadius: 2,
+      minRadius: 1.55,
       maxRadius: 12,
       panLimit: 0.4,
       onThetaDelta: (delta) => {
         thetaOffset += delta;
       },
       onReset: () => {
+        getProps().onReset?.();
         thetaOffset = 0;
         phiOffset = 0;
+        stage.orbit.goal.phi=lastBasePhi;
+        stage.orbit.touch();
       },
       onZoom: (factor) => getProps().onZoom?.(factor),
     },
 
     build(ctx) {
       // 首帧需要的两层：细胞与叶绿体，同步构建。
-      const specimen = withScope('journey-cell', () => buildSpecimen({ heroChloroplast: false }));
+      const specimen = withScope('journey-cell', () => buildPlate());
       const cell: Layer = {
         id: 'cell',
         group: specimen.group,
         metersPerUnit: 1e-6,
         focus: HERO_CHLOROPLAST.clone(),
-        range: [3.4, 4.0, 4.85, 5.2],
+        range: [3.72, 4.12, 4.78, 5.04],
         materials: [],
         update: (t) => specimen.update(t),
-        look: new THREE.Vector3(0, -1.2, 0),
-        lookRange: [4.6, 5.0],
+        look: new THREE.Vector3(0, -1.9, 0),
+        lookRange: [4.34, 4.91],
       };
       addLayer(ctx, cell);
-      cellLayer = cell;
-      cellAnchors = specimen.anchors;
 
       const chloroplast = withScope('journey-chloroplast', () => buildChloroplastModel());
       const holder = new THREE.Group();
@@ -198,21 +192,23 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
         group: holder,
         metersPerUnit: 1e-6,
         focus,
-        range: [3.4, 4.0, 6.0, 6.35],
+        range: [4.72, 5.02, 5.93, 6.26],
         materials: [],
         update: (t) => chloroplast.update(t),
         look,
         lookRange: [5.5, 5.9],
       });
 
-      // 标签：细胞层的 22 组结构。
+      // Show only separated landmarks here. The full index lives in the atlas.
       const cellGroup = cell.group;
       for (const s of structures) {
+        const anchor=specimen.anchors[s.id];
+        if(!anchor)continue;
         ctx.labels?.add({
           id: s.id,
           text: s.short,
           index: s.index,
-          anchor: () => cellGroup.localToWorld(specimen.anchors[s.id]().clone()),
+          anchor: () => cellGroup.localToWorld(anchor.clone()),
           onClick: () => getProps().onSelectStructure?.(s.id),
         });
       }
@@ -321,16 +317,20 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
 
       fx = { dirs, seeds, motes, specks, fibres, fibreDirs, shafts, motePos, speckPos, fibrePos };
 
-      // 其余四层在首帧之后分批构建，不阻塞第一屏。
+      // 其余五层在首帧之后分批构建，不阻塞第一屏。
       later(() => {
         try {
+          const maize = withScope('journey-maize',buildMaize);
+          addLayer(ctx,{id:'maize',group:maize.group,metersPerUnit:1,
+            focus:new THREE.Vector3(.14,.1,.01),look:new THREE.Vector3(),lookRange:[-.2,.62],
+            range:[-9,-9,.34,.82],materials:[],update:maize.update});
           const leaf = withScope('journey-leaf', () => buildLeaf());
           addLayer(ctx, {
             id: 'leaf',
             group: leaf.group,
             metersPerUnit: 0.01,
             focus: new THREE.Vector3(),
-            range: [-9, -9, 1.9, 2.5],
+            range: [.33,.8,1.98,2.45],
             materials: [],
             update: (t) => leaf.update(t),
             look: new THREE.Vector3(-0.5, 0, 0),
@@ -342,7 +342,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
             group: tissue.group,
             metersPerUnit: 1e-3,
             focus: tissue.focus.clone(),
-            range: [1.7, 2.3, 3.9, 4.5],
+            range: [1.96, 2.4, 3.74, 4.13],
             materials: [],
             update: (t) => tissue?.update(t),
             look: new THREE.Vector3(0, -0.08, 0.3),
@@ -363,7 +363,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
             group: granum.group,
             metersPerUnit: 1e-6,
             focus: new THREE.Vector3(),
-            range: [5.7, 6.2, 7.0, 7.35],
+            range: [5.88,6.2,6.94,7.25],
             materials: [],
             update: (t) => granum.update(t),
             look: new THREE.Vector3(0, -0.14, 0),
@@ -374,15 +374,16 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
           holder.add(membrane.group);
           // 翻过来：基质在上，类囊体腔在下，与基粒顶面圆盘一致。
           membrane.group.rotation.z = Math.PI;
+          // Diagram units in the molecular layer are intentionally expanded.
           addLayer(ctx, {
             id: 'molecule',
             group: holder,
             metersPerUnit: 1e-9,
             focus: new THREE.Vector3(),
-            range: [6.8, 7.3, 99, 100],
+            range: [6.92,7.26,99,100],
             materials: [],
-            update: (t) => membrane.update(t, 0),
-            look: new THREE.Vector3(0, -4, 0),
+            update: (t) => membrane.update(t, 4),
+            look: new THREE.Vector3(0, 0, 0),
           });
           stage.refreshTheme();
         } catch (err) {
@@ -393,19 +394,22 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
 
     resize(ctx, w, h) {
       // 窄屏时把相机拉远，保证标本横向不被裁掉。
-      radius = w / h < 0.8 ? 3.2 : Math.max(3.2, 2.18 / (w / h));
-      // 宽屏把标本让到左侧，给右边的字幕卡留出位置；竖屏把标本上移。
-      if (w / h > 1.15) ctx.camera.setViewOffset(w, h, w * 0.11, 0, w, h);
-      else ctx.camera.setViewOffset(w, h, 0, h * 0.1, w, h);
+      radius = Math.max(1.8, 2.08*h/w);
+      ctx.camera.clearViewOffset();
     },
 
     frame(ctx, dt, time) {
       const props = getProps();
       const reduced = ctx.reduced();
-      const target = clamp(props.getDepth(), DEPTH_MIN, DEPTH_MAX);
+      const wanted = clamp(props.getDepth(), DEPTH_MIN, DEPTH_MAX);
+      // Hold the last complete plate if a direct deep link beats a deferred layer.
+      const target = layers.some(({range:[,b,c]})=>wanted>=b&&wanted<=c)||layers.length===7 ? wanted : CELL_DEPTH;
       if (first || reduced) depth = target;
       else depth += (target - depth) * (1 - Math.exp(-dt / 0.11));
       const viewMeters = Math.pow(10, -depth);
+      const aspect = ctx.width()/ctx.height();
+      const framing = Math.max(1, 1.34/aspect);
+      radius= Math.max(1.8, 2.08/aspect) + smooth(7,7.42,depth)*(.51*framing) + smooth(5.95,6.33,depth)*(1-smooth(6.52,7.2,depth))*.62 + (1-smooth(3.72,4.24,depth))*smooth(1,1.3,depth)*.35;
 
       lookTarget.set(0, 0, 0);
       cellOpacity = 0;
@@ -424,7 +428,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
         if (layer.look && layer.lookRange) {
           const w = 1 - smooth(layer.lookRange[0], layer.lookRange[1], depth);
           if (w > 0) {
-            tmp.copy(layer.look).sub(layer.focus).multiplyScalar(scale * w);
+            tmp.copy(layer.look).sub(layer.focus).multiplyScalar(scale * w * opacity);
             lookTarget.add(tmp);
           }
         } else if (layer.look && layer.id === 'molecule') {
@@ -449,7 +453,10 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
         radius,
         target: lookTarget,
       });
-      if (first) ctx.orbit.snap();
+      if (first || reduced) ctx.orbit.snap();
+      // The target is already eased in logarithmic space. Do not apply a
+      // second delay that would pan beyond the next object on a fast zoom.
+      ctx.orbit.cam.target.copy(lookTarget);
       ctx.stage.drift = 'sway';
 
       // 交接粒子。
@@ -500,13 +507,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
       const showLabels = props.labelsOn && cellOpacity > 0.95 && depth > 4.2 && depth < 4.52;
       ctx.labels?.update(ctx.camera, ctx.width(), ctx.height(), {
         show: showLabels,
-        dim: (id) => {
-          if (!cellLayer || !cellAnchors) return false;
-          const world = cellLayer.group.localToWorld(tmp.copy(cellAnchors[id as StructureId]()));
-          toCamera.copy(ctx.camera.position).sub(world).normalize();
-          outward.set(world.x, 0, world.z).normalize();
-          return outward.dot(toCamera) < -0.3;
-        },
+        leaders: true,
       });
 
       // HUD：当前尺度与比例尺。
@@ -514,7 +515,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
         const cam = ctx.camera;
         const viewNm = 2 * ctx.orbit.cam.radius * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * viewMeters * 1e9;
         const bar = niceBar(viewNm, ctx.height());
-        if (Math.abs(depth - lastHud.depth) > 0.004 || bar.barNm !== lastHud.barNm) {
+        if (Math.abs(depth - lastHud.depth) > 0.0005 || bar.barNm !== lastHud.barNm) {
           lastHud = { depth, barNm: bar.barNm };
           props.onHud({ depth, viewNm, barNm: bar.barNm, barPx: bar.barPx });
         }
@@ -538,7 +539,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
       for (const timer of pending) window.clearTimeout(timer);
       pending.clear();
       stage.dispose();
-      for (const name of ['journey-leaf', 'journey-tissue', 'journey-cell', 'journey-chloroplast', 'journey-granum', 'journey-molecule']) {
+      for (const name of ['journey-maize', 'journey-leaf', 'journey-tissue', 'journey-cell', 'journey-chloroplast', 'journey-granum', 'journey-molecule']) {
         releaseScope(name);
       }
     },
@@ -575,13 +576,24 @@ export function JourneyScene({
     };
   }, [sceneRef, apiRef]);
 
+  useEffect(()=>{
+    if(!failed)return;
+    const tick=()=>{
+      const d=propsRef.current.getDepth();
+      const viewNm=1e9*10**-d;
+      propsRef.current.onHud?.({depth:d,viewNm,...niceBar(viewNm,canvasRef.current?.clientHeight||400)});
+    };
+    tick();
+    const timer=setInterval(tick,150);
+    return ()=>clearInterval(timer);
+  },[failed,canvasRef]);
   return (
     <StageView
       containerRef={containerRef}
       canvasRef={canvasRef}
       labelRef={labelRef}
       failed={failed}
-      ariaLabel="十的次方之旅：从叶片连续缩放到分子机器的三维场景。方向键环绕，Ctrl 加滚轮或双指缩放，Esc 重置视角。"
+      ariaLabel="十的次方之旅：从玉米连续缩放到分子机器的三维场景。方向键环绕，Ctrl 加滚轮或双指缩放，Esc 重置视角。"
       fallbackText="细胞层：细胞壁、质膜、液泡、细胞核、叶绿体、线粒体、内质网与高尔基体。"
     />
   );

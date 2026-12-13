@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, ArrowRight, Compass, Info, SkipForward } from 'lucide-react';
+import { ArrowRight, Compass, Info, SkipForward, Mouse, Play, Orbit, X, Move3D } from 'lucide-react';
+import '../components/journey/journey.css';
 import { JourneyHud } from '../components/journey/JourneyHud';
 import { journey, stopDepth, type JourneyStop } from '../content/journey';
 import { site } from '../content/site';
@@ -23,7 +24,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 const STOP_DEPTHS = journey.stops.map(stopDepth);
-/** 滚动分镜：第 0 屏是标本（细胞），第 1–6 屏依次是六站。 */
+/** 滚动分镜：第 0 屏是标本（细胞），第 1–7 屏依次是七站。 */
 const KEYFRAMES = [CELL_DEPTH, ...STOP_DEPTHS];
 const SECTION_COUNT = KEYFRAMES.length;
 
@@ -51,6 +52,9 @@ function JourneySection() {
   const [hud, setHud] = useState<Hud>({ depth: CELL_DEPTH, viewNm: 46000, barNm: 10000, barPx: 110 });
   const hudRef = useRef(hud);
   hudRef.current = hud;
+  const [details,setDetails]=useState(false);
+  const [hero,setHero]=useState(true);
+  const motion=useAppStore(s=>s.motion);
   const [film, setFilm] = useState(false);
   const [ready, setReady] = useState(false);
   const [labelsOn, setLabelsOn] = useState(() => window.innerWidth > 640);
@@ -63,14 +67,18 @@ function JourneySection() {
   // 滚动即推进：ScrollTrigger 把滚动位置映射成缩放深度。
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
+    const update=()=>{
+      scrollF.current=clamp(window.scrollY/window.innerHeight,0,SECTION_COUNT-1);
+      setHero(scrollF.current<.45);
+    };
+    update();
     const trigger = ScrollTrigger.create({
       start: 0,
       end: 'max',
-      onUpdate: (self) => {
-        scrollF.current = clamp(self.scroll() / window.innerHeight, 0, SECTION_COUNT - 1);
-      },
+      onUpdate:update, onRefresh:update,
     });
-    return () => trigger.kill();
+    window.addEventListener('scroll',update,{passive:true});
+    return () => {trigger.kill();window.removeEventListener('scroll',update)};
   }, []);
 
   const getDepth = useCallback(() => {
@@ -103,12 +111,10 @@ function JourneySection() {
       },
       onComplete: skipFilm,
     });
-    tl.to(proxy, { d: STOP_DEPTHS[0], duration: 1.3, ease: 'power2.inOut', delay: 1.5 })
-      .to(proxy, { d: STOP_DEPTHS[0], duration: 0.6 })
-      .to(proxy, { d: STOP_DEPTHS[1], duration: 1.5, ease: 'power2.inOut' })
-      .to(proxy, { d: STOP_DEPTHS[1], duration: 0.6 })
-      .to(proxy, { d: CELL_DEPTH, duration: 2.6, ease: 'power2.inOut' });
-    timeline.current = tl;
+    tl.to(proxy,{d:STOP_DEPTHS[1],duration:1.2,ease:'power2.inOut',delay:1.8})
+      .to(proxy,{d:STOP_DEPTHS[2],duration:1.75,ease:'sine.inOut'})
+      .to(proxy,{d:CELL_DEPTH,duration:1.9,ease:'sine.inOut'});
+    timeline.current=tl;
   }, [skipFilm]);
 
   useEffect(() => () => {
@@ -125,20 +131,21 @@ function JourneySection() {
     } catch {
       // 读不到会话存储时照常播放。
     }
-    if (useAppStore.getState().freeExplore) return;
+    if (useAppStore.getState().freeExplore || window.scrollY>2 || window.location.search) return;
     startFilm();
   }, [ready, startFilm]);
 
+  useEffect(()=>{if(!motion)skipFilm()},[motion,skipFilm]);
   // 入场镜头期间，任何用户输入都立即接管。
   useEffect(() => {
     if (!film) return;
     const takeOver = () => skipFilm();
     window.addEventListener('wheel', takeOver, { passive: true });
-    window.addEventListener('touchstart', takeOver, { passive: true });
+    window.addEventListener('pointerdown', takeOver, { passive: true });
     window.addEventListener('keydown', takeOver);
     return () => {
       window.removeEventListener('wheel', takeOver);
-      window.removeEventListener('touchstart', takeOver);
+      window.removeEventListener('pointerdown', takeOver);
       window.removeEventListener('keydown', takeOver);
     };
   }, [film, skipFilm]);
@@ -146,7 +153,7 @@ function JourneySection() {
   const scrollToStop = useCallback((index: number, smooth = true) => {
     window.scrollTo({
       top: (index + 1) * window.innerHeight,
-      behavior: smooth && !isReducedMotion() ? 'smooth' : 'auto',
+      behavior: smooth && !isReducedMotion() ? 'smooth' : 'instant',
     });
   }, []);
 
@@ -154,16 +161,20 @@ function JourneySection() {
   useEffect(() => {
     const stop = params.get('stop');
     const index = journey.stops.findIndex((s) => s.id === stop);
-    if (index >= 0) scrollToStop(index, false);
+    if (index >= 0) {
+      useAppStore.getState().setFreeExplore(false);
+      scrollToStop(index,false);
+    }
   }, [params, scrollToStop]);
 
   const jump = useCallback(
     (index: number) => {
+      skipFilm();
       play('zoom');
       if (useAppStore.getState().freeExplore) useAppStore.getState().setJourneyDepth(STOP_DEPTHS[index]);
-      else scrollToStop(index);
+      else scrollToStop(index,false);
     },
-    [scrollToStop],
+    [scrollToStop,skipFilm],
   );
 
   // 投影模式：方向键就是遥控器。
@@ -205,13 +216,14 @@ function JourneySection() {
   const toggleFree = useCallback(() => {
     const s = useAppStore.getState();
     if (s.freeExplore) {
+      if(!hero || nearestStop(hudRef.current.depth)!==3) scrollToStop(nearestStop(hudRef.current.depth),false);
       s.setFreeExplore(false);
     } else {
       s.setJourneyDepth(hudRef.current.depth);
       s.setFreeExplore(true);
     }
     play('tick');
-  }, []);
+  }, [hero,scrollToStop]);
 
   const poster = useCallback(async () => {
     const handle = sceneRef.current;
@@ -234,168 +246,81 @@ function JourneySection() {
   const stopIndex = nearestStop(hud.depth);
   const stop = journey.stops[stopIndex];
 
+  const currentHero = hero && (!free || stopIndex===3);
+  const reset = useCallback(()=>{
+    const store=useAppStore.getState();
+    if(store.freeExplore) store.setJourneyDepth(STOP_DEPTHS[nearestStop(hudRef.current.depth)]);
+  },[]);
   return (
-    <section ref={trackRef} aria-label={journey.title} className="relative">
-      <div className="sticky top-[60px] h-[calc(100dvh-60px)] w-full">
-        <JourneyScene
-          sceneRef={sceneRef}
-          getDepth={getDepth}
-          labelsOn={labelsOn}
-          onHud={setHud}
-          onZoom={zoom}
-          onSelectStructure={(id) => navigate(id === 'overview' ? '/atlas' : `/atlas?focus=${id}`)}
-          onReady={() => setReady(true)}
-        />
-        <div className="stage-grain pointer-events-none absolute inset-0" />
-        <JourneyHud
-          hud={hud}
-          stop={stop}
-          stopIndex={stopIndex}
-          free={free}
-          depth={depth}
-          labelsOn={labelsOn}
-          canReplay={!isReducedMotion()}
-          onToggleFree={toggleFree}
-          onZoom={zoom}
-          onDepth={(d) => useAppStore.getState().setJourneyDepth(d)}
-          onJump={jump}
-          onToggleLabels={() => setLabelsOn((v) => !v)}
-          onPoster={() => {
-            void poster().catch(() => window.alert('海报导出未完成，请检查浏览器下载权限后重试。'));
-          }}
-          onReplay={startFilm}
-        />
-
-        {film && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-3">
-            <div className="hud pointer-events-auto flex items-center gap-3 px-3 py-2">
-              <span className="font-display text-sm font-semibold">{journey.intro.title}</span>
-              <span className="hidden font-mono text-[11px] text-ink/70 sm:inline">{journey.intro.hint}</span>
-              <button
-                type="button"
-                onClick={skipFilm}
-                className="riso-pill ink-press flex min-h-[44px] items-center gap-1.5 bg-butter px-3 text-xs font-semibold on-accent sm:min-h-0 sm:py-1.5"
-              >
-                <SkipForward className="h-3.5 w-3.5" />
-                {site.ui.skipIntro}
-              </button>
+    <section ref={trackRef} aria-label={journey.title} className="journey" style={{height:`calc(${SECTION_COUNT*100}dvh - var(--head))`}}>
+      <div className="journey-window">
+        <div className="journey-layout">
+          <div className="introduction" data-home={currentHero}>
+            {currentHero ? <>
+              <div className="folio"><span/> BIO-102 <i/> 植物细胞图鉴</div>
+              <h1 aria-label={site.title}>
+                {journey.hero.heading[0]}<span className="edition">{journey.hero.edition}<Orbit size={22}/></span>
+                <br/><strong>{journey.hero.heading[1]}
+                  <svg viewBox="0 0 420 28" preserveAspectRatio="none"><path d="M4 22 Q110 -2 414 10 Q279 6 6 26 M35 24Q269 5 403 18" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round"/></svg>
+                </strong>
+              </h1>
+              <p className="lead">{journey.hero.guide}</p>
+            </> : <div className="station-story" aria-live="polite">
+              <h1 className="sr-only">{site.title}</h1>
+              <div className="folio"><span/> 第 0{stopIndex+1} 站 <i/> {stop.scale}</div>
+              <h2>{stop.title}</h2>
+              <p>{stop.caption}</p>
+              <div className="exam-point"><b>考点</b> {stop.exam[0]}</div>
+            </div>}
+            <div className="intro-actions">
+              {currentHero ? <button className="riso-pill primary" onClick={()=>{skipFilm();useAppStore.getState().setFreeExplore(false);scrollToStop(0,false)}}>
+                <Play fill="currentColor" size={18}/>{journey.hero.start}<ArrowRight size={20}/>
+              </button>:<Link className="riso-pill primary" to={stop.to.href}>{stop.to.label}<ArrowRight size={17}/></Link>}
+              <button className="riso-pill" onClick={toggleFree} aria-pressed={free} data-active={free}><Compass size={21}/>{free?site.ui.scrollDrive:site.ui.freeExplore}</button>
+            </div>
+            <div className="journey-hints">
+              <span><Mouse size={16}/>{free?'拖动标尺': '滚动推进'}</span><span><Move3D size={17}/>拖拽旋转</span>
+              <button type="button" onClick={()=>setDetails(true)}><Info size={15}/>{currentHero?journey.hero.annotation:'全部考点'}</button>
             </div>
           </div>
-        )}
+          <div className="lens">
+            <JourneyScene sceneRef={sceneRef} getDepth={getDepth} labelsOn={labelsOn}
+              onHud={setHud} onZoom={zoom} onReset={reset}
+              onSelectStructure={(id)=>navigate('/atlas?focus='+id)} onReady={()=>setReady(true)} />
+            <div className="reticle" aria-hidden="true"><i/><i/><i/><i/></div>
+            <div className="lens-stars" aria-hidden="true">{[1,2,3].map(i=><svg key={i} width="34" height="38" viewBox="0 0 34 38">
+              <path d="M17 2Q19 17 32 19Q19 21 17 36Q15 21 2 19Q15 17 17 2Z" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"/></svg>)}</div>
+            {film && <button className="skip-film" onClick={skipFilm}><SkipForward size={15}/>{site.ui.skipIntro}</button>}
+          </div>
+          <JourneyHud hud={hud} stop={stop} stopIndex={stopIndex} free={free} depth={depth} labelsOn={labelsOn}
+            canReplay={!isReducedMotion()} onToggleFree={toggleFree} onZoom={zoom}
+            onDepth={d=>useAppStore.getState().setJourneyDepth(d)}
+            onJump={jump} onToggleLabels={()=>setLabelsOn(v=>!v)}
+            onReset={()=>trackRef.current?.querySelector('canvas')?.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))}
+            onPoster={()=>void poster().catch(()=>window.alert('请检查下载权限后重试。'))}
+            onReplay={()=>{useAppStore.getState().setFreeExplore(false);window.scrollTo({top:0,behavior:'instant'});startFilm()}}
+          />
+        </div>
       </div>
-
-      <div className="pointer-events-none relative z-10 -mt-[calc(100dvh-60px)]">
-        <HeroCard
-          onStart={() => scrollToStop(0)}
-          onExplore={toggleFree}
-          free={free}
-        />
-        {journey.stops.map((s, i) => (
-          <StopSection key={s.id} stop={s} index={i} />
-        ))}
-      </div>
+      {details && <Reading stop={stop} onClose={()=>setDetails(false)}/>}
     </section>
   );
 }
 
-function HeroCard({ onStart, onExplore, free }: { onStart: () => void; onExplore: () => void; free: boolean }) {
-  return (
-    <div className="flex h-[calc(100dvh-60px)] items-end justify-center px-3 pb-4 sm:items-center sm:justify-end sm:px-6 sm:pb-0 lg:pr-10">
-      <div className="riso-card pointer-events-auto max-h-[48vh] w-full max-w-[430px] overflow-y-auto p-4 sm:max-h-[calc(100dvh-100px)] sm:p-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink/70">{journey.hero.kicker}</p>
-        <h1 className="mt-2 font-display text-3xl font-bold leading-[1.06] tracking-tight sm:text-4xl">
-          {site.title}
-        </h1>
-        <p className="mt-2 font-display text-base italic leading-snug text-ink/80 sm:text-lg">{site.subtitle}</p>
-        <p className="mt-3 hidden text-sm leading-relaxed text-ink/85 sm:block">{journey.hero.lead}</p>
-
-        <dl className="mt-4 grid grid-cols-3 gap-2">
-          {journey.hero.stats.map((stat) => (
-            <div key={stat.label} className="rounded-[12px] border-2 border-ink bg-paper px-2.5 py-2">
-              <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink/70">{stat.label}</dt>
-              <dd className="mt-1 font-display text-xs font-semibold leading-snug sm:text-sm">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={onStart}
-            className="riso-pill ink-press flex min-h-[44px] items-center gap-2 bg-coral px-4 py-2 text-sm font-semibold on-accent sm:min-h-0"
-          >
-            <ArrowDown className="h-4 w-4" />
-            {journey.hero.start}
-          </button>
-          <button
-            type="button"
-            onClick={onExplore}
-            aria-pressed={free}
-            data-active={free}
-            className="riso-pill ink-press flex min-h-[44px] items-center gap-2 bg-card px-4 py-2 text-sm font-semibold sm:min-h-0"
-          >
-            <Compass className="h-4 w-4" />
-            {journey.hero.explore}
-          </button>
-        </div>
-
-        <details className="mt-4 rounded-[12px] border-2 border-ink/20 bg-mint/20 p-3">
-          <summary className="flex cursor-pointer items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em]">
-            <Info className="h-3.5 w-3.5" />
-            文字版说明与简化说明
-          </summary>
-          <p className="mt-2 text-xs leading-relaxed text-ink/85">{journey.note}</p>
-          <ol className="mt-2 space-y-1 text-xs leading-relaxed text-ink/80">
-            {journey.stops.map((s, i) => (
-              <li key={s.id}>
-                {i + 1}. {s.title}（{s.sizeDisplay}）：{s.caption}
-              </li>
-            ))}
-          </ol>
-        </details>
-      </div>
-    </div>
-  );
-}
-
-function StopSection({ stop, index }: { stop: JourneyStop; index: number }) {
-  return (
-    <div
-      id={`stop-${stop.id}`}
-      className="flex h-[100dvh] items-end justify-center px-3 pb-4 sm:items-center sm:justify-end sm:px-6 sm:pb-0 lg:pr-10"
-    >
-      <article className="riso-card pointer-events-auto max-h-[46vh] w-full max-w-[430px] overflow-y-auto p-4 sm:max-h-[calc(100dvh-100px)] sm:p-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink/70">
-          第 {index + 1} 站 · {stop.scale}
-        </p>
-        <h2 className="mt-1 flex flex-wrap items-baseline gap-x-2 font-display text-2xl font-bold leading-tight">
-          {stop.title}
-          <span className="font-mono text-sm font-medium text-ink/75">{stop.sizeDisplay}</span>
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink/85">{stop.caption}</p>
-
-        <div className="mt-3">
-          <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink/70">考点</p>
-          <ul className="mt-1.5 space-y-1">
-            {stop.exam.map((point) => (
-              <li key={point} className="flex gap-2 text-xs leading-relaxed text-ink/85">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
-                <span>{point}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <Link
-          to={stop.to.href}
-          className="riso-pill ink-press mt-4 inline-flex min-h-[44px] items-center gap-1.5 bg-butter px-3 py-1.5 text-xs font-semibold on-accent sm:min-h-0"
-        >
-          {stop.to.label}
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </article>
-    </div>
-  );
+function Reading({stop,onClose}:{stop:JourneyStop;onClose:()=>void}){
+  const ref=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{ref.current?.showModal()},[]);
+  return <dialog ref={ref} className="riso-card reading" onClose={onClose} aria-label={site.ui.textEquivalent}>
+    <button onClick={()=>ref.current?.close()} aria-label="关闭"><X/></button>
+    <div className="folio">文字版说明 · {stop.title}</div>
+    <h2>{stop.title} · {stop.sizeDisplay}</h2>
+    <p>{stop.caption}</p>
+    <ul>{stop.exam.map(e=><li key={e}>{e}</li>)}</ul>
+    <p>{journey.hero.lead}</p>
+    <p>{journey.note} {site.ui.keyboardHint}</p>
+    {journey.stops.map(s=><details key={s.id}><summary>{s.title} · {s.sizeDisplay}</summary><p>{s.caption}</p>
+      <Link to={s.to.href}>{s.to.label} →</Link></details>)}
+  </dialog>
 }
 
 function Universes() {

@@ -461,3 +461,28 @@ html[data-teacher='true'] .teacher-hide {
     break-inside: avoid;
   }
 }
+:root{--head:74px;--soft-ink:color-mix(in srgb,var(--c-ink) 74%,var(--c-paper))}
+.site-top{height:var(--head);background:var(--c-paper)}
+.site-top-inner{display:flex;align-items:center;justify-content:space-between;width:min(91%,1440px);height:100%;margin:auto}
+.wordmark{font-size:22px;font-weight:950;letter-spacing:-.04em;-webkit-text-stroke:.55px}
+.site-nav{align-items:center;gap:clamp(12px,2.1vw,36px)}
+.site-nav a{position:relative;font-size:15px;line-height:44px;font-weight:700;white-space:nowrap}
+.site-nav a:after{content:"";position:absolute;height:5px;bottom:3px;left:0;right:0;background:var(--c-coral);border-radius:55% 30% 60% 45%;transform:scaleX(0) rotate(-2deg);transition:transform .2s}
+.site-nav a.here:after,.site-nav a:hover:after{transform:scaleX(1) rotate(-2deg)}
+.top-tools{gap:8px}
+.top-search,.top-tool{border:1.8px solid var(--c-border);border-radius:28px;background:var(--c-card);align-items:center;justify-content:center;box-shadow:1.5px 2px 0 var(--c-border)}
+.top-tool{width:40px;height:40px}
+.top-tool svg{width:19px;height:19px;stroke-width:2.2}
+.top-search{height:40px;padding:0 12px;gap:10px}
+.top-search kbd{font:600 13px 'JetBrains Mono',monospace}
+.top-search:hover,.top-tool:hover{background:var(--c-butter);color:var(--c-on-accent)}
+@media(max-width:1200px){
+.site-top-inner{width:95%}.site-nav{gap:1.24vw}.site-nav a{font-size:14px}.wordmark{font-size:19px}
+}
+@media(max-width:1023px){
+:root{--head:62px}.site-top-inner{width:92%}.site-top img{width:36px}.top-tool{width:44px;height:44px;box-shadow:none;background:none;border:0}.top-tools{gap:0}
+}
+html[data-motion=off] *,html[data-motion=off] *:before,html[data-motion=off] *:after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-play-state:paused!important;transition:none!important}}
+@media(pointer:coarse){button,.pill-strip a,summary,.cell-label{min-height:44px;min-width:44px}}
+button[hidden]{display:none!important}

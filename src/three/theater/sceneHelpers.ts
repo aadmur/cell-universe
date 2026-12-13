@@ -142,7 +142,7 @@ export function atpSynthase(x: number): { group: THREE.Group; update(time: numbe
     knob.position.set(Math.cos(angle) * 1.1, 0, Math.sin(angle) * 1.1);
     head.add(knob);
   }
-  rotor.add(head);
+  group.add(head);
   group.add(rotor);
   const peripheral = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 4.2, 8), toon(COLORS.mint));
   peripheral.position.set(1.5, -1.6, 0);

@@ -54,12 +54,15 @@ export class LabelLayer {
     camera: THREE.Camera,
     w: number,
     h: number,
-    opts: { show: boolean; active?: (id: string) => boolean; dim?: (id: string) => boolean },
+    opts: { show: boolean; leaders?:boolean; active?: (id: string) => boolean; dim?: (id: string) => boolean },
   ): void {
     this.layer.style.display = opts.show ? '' : 'none';
     if (!opts.show) return;
-    for (const [id, el] of this.els) {
+    const occupied:Array<[number,number,number]>=[];
+    const ordered=[...this.els].sort(([a],[b])=>Number(!!opts.active?.(b))-Number(!!opts.active?.(a)));
+    for (const [id, el] of ordered) {
       if (this.hidden.has(id)) {
+        el.hidden=true;
         el.style.opacity = '0';
         el.style.pointerEvents = 'none';
         continue;
@@ -68,11 +71,29 @@ export class LabelLayer {
       if (!spec) continue;
       const world = typeof spec.anchor === 'function' ? spec.anchor() : spec.anchor;
       this.projected.copy(world).project(camera);
-      const onScreen =
+      let onScreen =
         this.projected.z < 1 && Math.abs(this.projected.x) < 1.02 && Math.abs(this.projected.y) < 1.02;
       const x = (this.projected.x * 0.5 + 0.5) * w;
       const y = (-this.projected.y * 0.5 + 0.5) * h;
       el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      if(opts.leaders){
+        const positions:Record<string,[number,number]>=560<=w?{
+          wall:[.115,.22],chloroplast:[.85,.22],nucleus:[.095,.62],vacuole:[.89,.51],mitochondria:[.81,.81]
+        }:{wall:[.135,.18],chloroplast:[.84,.18],nucleus:[.115,.68],vacuole:[.88,.49],mitochondria:[.8,.78]};
+        const [u,v]=positions[id];
+        const dx=x-w*u,dy=y-h*v;
+        el.classList.add('landmark');
+        el.style.transform = `translate(-50%,-50%) translate(${u*w}px,${v*h}px)`;
+        const stem=el.lastElementChild as HTMLElement;
+        stem.style.width=Math.hypot(dx,dy)+'px';
+        stem.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';
+      }
+      if (onScreen && !opts.leaders) {
+        const half=w>640 && h>520? 34+spec.text.length*6:opts.active?.(id)?64:24;
+        onScreen=x>=half && x<=w-half && y>24&&y<h-24 && !occupied.some(([px,py,pw])=>Math.abs(x-px)<pw+half && Math.abs(y-py)<44);
+        if (onScreen) occupied.push([x,y,half]);
+      }
+      el.hidden=!onScreen;
       el.style.opacity = onScreen ? (opts.dim?.(id) ? '0.32' : '1') : '0';
       el.style.pointerEvents = onScreen ? '' : 'none';
       el.dataset.active = opts.active?.(id) ? 'true' : 'false';
@@ -93,7 +114,7 @@ export class LabelLayer {
     const name = document.createElement('span');
     name.className = 'cell-label__name';
     name.textContent = spec.text;
-    el.append(pin, name);
+    el.append(pin, name,document.createElement('i'));
     if (spec.onClick) el.addEventListener('click', () => spec.onClick?.());
     this.layer.appendChild(el);
     this.els.set(spec.id, el);
@@ -325,6 +346,10 @@ export class Stage {
 
   constructor(private readonly setup: StageSetup) {
     const { canvas, container } = setup;
+    const gl=canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+    if (!gl) throw new Error('WebGL2 unavailable');
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -419,6 +444,10 @@ export class Stage {
 
   setTheme(theme: Theme): void {
     const to = themeMixValue(theme);
+    if(to>0 && this.quality!=='eco' && !this.composer){
+      this.ensureComposer();
+      this.applySize();
+    }
     if (this.reduced()) {
       this.mix = to;
       this.themeT = 1;
@@ -467,7 +496,7 @@ export class Stage {
       this.bloom.enabled = mix > 0.01;
     }
     if (this.dof) {
-      this.dof.enabled = this.quality === 'cinema' && mix > 0.01;
+      this.dof.enabled = this.quality !== 'eco' && mix > 0.01;
       const px = lerp(riso.blur, theater.blur, mix) * (this.h / 900);
       this.dof.uniforms.uMaxBlur.value = px;
       const radius = this.orbit.cam.radius;
@@ -485,7 +514,7 @@ export class Stage {
     const dpr = window.devicePixelRatio || 1;
     this.pixelRatio =
       this.quality === 'cinema' ? Math.min(dpr, 2) : this.quality === 'balanced' ? Math.min(dpr, 1.5) : 1;
-    if (this.quality !== 'eco') this.ensureComposer();
+    if (this.quality !== 'eco' && this.mix>0) this.ensureComposer();
     this.applySize();
   }
 
@@ -496,6 +525,9 @@ export class Stage {
       depthTexture: new THREE.DepthTexture(4, 4),
     });
     const composer = new EffectComposer(this.renderer, target);
+    // A cloned depth texture can share its Source (and GPU storage) in three.
+    // Reading the depth of one buffer while rendering the other needs distinct storage.
+    composer.renderTarget2.depthTexture = new THREE.DepthTexture(4,4);
     composer.addPass(new RenderPass(this.scene, this.camera));
     this.dof = new DepthOfFieldPass(this.camera);
     composer.addPass(this.dof);
@@ -536,7 +568,7 @@ export class Stage {
   }
 
   private render(): void {
-    if (this.quality !== 'eco' && this.composer) {
+    if (this.quality !== 'eco' && this.composer && this.mix>0) {
       this.composer.render();
     } else {
       this.renderer.setRenderTarget(null);
@@ -552,11 +584,11 @@ export class Stage {
     const dt = clamp(raw, 0.001, 0.05);
     this.uptime += raw;
     if (this.themeT < 1) {
-      this.themeT = Math.min(1, this.themeT + dt / 0.6);
+      this.themeT = Math.min(1, this.themeT + raw / 0.6);
       this.mix = lerp(this.mixFrom, this.mixTo, easeInOut(this.themeT));
       this.applyThemeNow();
     }
-    if (this.grain) this.grain.uniforms.uTime.value = this.uptime;
+    if (this.grain) this.grain.uniforms.uTime.value = this.time;
     this.frame(dt);
     for (const m of this.tracked) {
       (m as THREE.MeshToonMaterial).emissiveIntensity = emissiveFor(m, this.mix);
@@ -675,7 +707,9 @@ export class Stage {
       if (Array.isArray(mat)) for (const m of mat) m.dispose();
       else if (mat) mat.dispose();
     });
+    this.composer?.passes.forEach(p=>p.dispose());
     this.composer?.dispose();
+    this.renderer.resetState();
     this.renderer.dispose();
   }
 }

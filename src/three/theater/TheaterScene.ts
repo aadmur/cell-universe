@@ -1,3 +1,4 @@
+import {saveStage} from '../../lib/poster';
 import * as THREE from 'three';
 import type { StageElements, StageApi } from '../../lib/useStage';
 import type { TheaterMeta } from '../../content/theaters';
@@ -15,6 +16,7 @@ export interface TheaterSceneProps {
   view: 'organelle' | 'membrane';
   activeStep: number;
   playing: boolean;
+  time?:number;
   labelsOn: boolean;
   onSelectStep: (step: number) => void;
   onLost: () => void;
@@ -22,6 +24,7 @@ export interface TheaterSceneProps {
 
 export interface TheaterSceneHandle extends StageApi {
   zoom(factor: number): void;
+  poster():Promise<void>;
   reset(): void;
 }
 
@@ -87,19 +90,22 @@ export function createTheaterScene(
     },
     frame(ctx, dt) {
       const props = getProps();
-      if (props.playing && !ctx.reduced()) localTime += dt;
+      if(props.time!==undefined) localTime=props.time;
+      else if (props.playing && !ctx.reduced()) localTime += dt;
       organelle.group.visible = props.view === 'organelle';
       membrane.group.visible = props.view === 'membrane';
       organelle.update(localTime);
       membrane.update(localTime, props.activeStep);
       if (previousView !== props.view) {
+        const initial=previousView===null;
         previousView = props.view;
-        previousStep = -1;
-        applyCamera();
+        previousStep=props.activeStep;
+        applyCamera(ctx.stage);
+        if(initial)ctx.orbit.snap();
       }
       if (previousStep !== props.activeStep) {
         previousStep = props.activeStep;
-        applyCamera();
+        applyCamera(ctx.stage);
       }
       const activeSpot = membrane.highlights[props.activeStep];
       highlight.visible = props.view === 'membrane' && Boolean(activeSpot);
@@ -126,28 +132,28 @@ export function createTheaterScene(
         26 / (Math.tan(halfFov) * aspect),
         22 / Math.tan(halfFov),
       ));
-      if (previousView === 'membrane') applyCamera();
+      if (previousView) applyCamera(ctx.stage);
     },
     onContextLost: () => getProps().onLost(),
   });
 
-  function applyCamera(): void {
+  function applyCamera(rig:Stage=stage): void {
     const { view, activeStep } = getProps();
     if (view === 'organelle') {
-      stage.orbit.setGoal({ theta: 0.2, phi: 0.87, radius: 9.5, target: new THREE.Vector3(0, 0, 0) });
+      rig.orbit.setGoal({ theta: 0.2, phi: 0.87, radius: Math.max(7, (getProps().meta.id==="chloroplast"?3.25:5.65)/(Math.tan(rig.camera.fov*Math.PI/360)*rig.camera.aspect)), target: new THREE.Vector3(0, 0, 0) });
     } else {
       const point = membrane.highlights[activeStep];
       const narrow = elements.container.clientWidth < 540;
       const focus = activeStep > 0 && point && !narrow;
-      stage.orbit.setGoal({
+      rig.orbit.setGoal({
         theta: 0.03,
         phi: 1.48,
         radius: focus ? 28 : overviewRadius,
         target: new THREE.Vector3(...(focus ? point : [0, -2.5, 0] as [number, number, number])),
       });
     }
-    stage.orbit.touch();
-    if (stage.ctx.reduced()) stage.orbit.snap();
+    rig.orbit.touch();
+    if (rig.ctx.reduced()) rig.orbit.snap();
   }
 
   applyCamera();
@@ -156,6 +162,12 @@ export function createTheaterScene(
   return {
     zoom(factor) { stage.orbit.zoom(factor); },
     reset() { applyCamera(); },
+    poster(){
+      const {meta,view}=getProps();
+      const membraneView=view==='membrane';
+      return saveStage(stage,meta.title,membraneView?'膜上分子机器':meta.short,
+        membraneView? 2.25:meta.id==='chloroplast'?1000:2000/9);
+    },
     dispose() { stage.dispose(); },
   };
 }

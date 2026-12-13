@@ -42,7 +42,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 /**
  * Smooth pointer orbit shared by every 3D stage: drag to orbit, pinch or
  * Ctrl + wheel to zoom, right-drag to pan, idle drift, reduced-motion snap.
- * The wheel only takes over when a modifier is held or the stage is focused.
+ * The wheel only takes over when a modifier is held.
  */
 export function createOrbit(
   canvas: HTMLCanvasElement,
@@ -63,8 +63,6 @@ export function createOrbit(
   let velPhi = 0;
   let idle = 0;
   let dragging = false;
-  let hovering = false;
-  let focused = false;
   let swaying = false;
   let swayBase = 0;
   let swayClock = 0;
@@ -149,7 +147,7 @@ export function createOrbit(
 
   function onWheel(e: WheelEvent): void {
     if (e.target !== canvas) return;
-    const mayZoom = e.ctrlKey || e.metaKey || e.shiftKey || (focused && hovering);
+    const mayZoom = e.ctrlKey || e.metaKey || e.shiftKey;
     if (!mayZoom) return;
     e.preventDefault();
     applyZoom(Math.exp(e.deltaY * 0.0014));
@@ -190,19 +188,6 @@ export function createOrbit(
     e.preventDefault();
   }
 
-  const onEnter = () => {
-    hovering = true;
-  };
-  const onLeave = () => {
-    hovering = false;
-    if (document.activeElement === canvas) canvas.blur();
-  };
-  const onFocus = () => {
-    focused = true;
-  };
-  const onBlur = () => {
-    focused = false;
-  };
   const onContext = (e: Event) => e.preventDefault();
 
   canvas.addEventListener('pointerdown', onPointerDown);
@@ -211,10 +196,6 @@ export function createOrbit(
   canvas.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('wheel', onWheel, { passive: false });
   canvas.addEventListener('keydown', onKeyDown);
-  canvas.addEventListener('pointerenter', onEnter);
-  canvas.addEventListener('pointerleave', onLeave);
-  canvas.addEventListener('focus', onFocus);
-  canvas.addEventListener('blur', onBlur);
   canvas.addEventListener('contextmenu', onContext);
 
   return {
@@ -291,10 +272,6 @@ export function createOrbit(
       canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('keydown', onKeyDown);
-      canvas.removeEventListener('pointerenter', onEnter);
-      canvas.removeEventListener('pointerleave', onLeave);
-      canvas.removeEventListener('focus', onFocus);
-      canvas.removeEventListener('blur', onBlur);
       canvas.removeEventListener('contextmenu', onContext);
     },
   };
