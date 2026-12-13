@@ -1,0 +1,463 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------ 双主题色板 */
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: 8px;
+  z-index: 100;
+  transform: translateY(-160%);
+  border: 2px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-butter);
+  color: var(--c-on-accent);
+  padding: 10px 16px;
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+@media (pointer: coarse) {
+  input[type='range'] {
+    min-height: 44px;
+  }
+}
+
+:root {
+  --c-paper: #faf4e8;
+  --c-ink: #1e1b3a;
+  --c-coral: #ff7b6b;
+  --c-mint: #6fd3b8;
+  --c-butter: #ffd66b;
+  --c-leaf: #2e9e6b;
+  --c-card: #fffdf7;
+  --c-on-accent: #1e1b3a;
+  --c-border: #1e1b3a;
+  --c-dot: rgba(30, 27, 58, 0.055);
+  --c-glow: transparent;
+  --card-shadow: 4px 4px 0 #1e1b3a;
+  --pill-shadow: 2px 2px 0 #1e1b3a;
+  --stage-grain: 0.04;
+  color-scheme: light;
+}
+
+/* 微观剧场：深蓝黑背景 + 生物发光质感。 */
+html[data-theme='theater'] {
+  --c-paper: #0a0e1a;
+  --c-ink: #eaf0ff;
+  --c-coral: #ff9485;
+  --c-mint: #86ead0;
+  --c-butter: #ffe08a;
+  --c-leaf: #5fd9a0;
+  --c-card: #111a30;
+  --c-on-accent: #0a0e1a;
+  --c-border: rgba(150, 175, 255, 0.42);
+  --c-dot: rgba(140, 170, 255, 0.07);
+  --c-glow: rgba(70, 110, 230, 0.2);
+  --card-shadow:
+    0 0 0 1px rgba(140, 170, 255, 0.14), 0 18px 40px -22px rgba(0, 0, 0, 0.95),
+    0 0 30px -10px rgba(111, 211, 184, 0.28);
+  --pill-shadow: 0 0 14px -4px rgba(111, 211, 184, 0.5);
+  --stage-grain: 0.04;
+  color-scheme: dark;
+}
+
+/* 教师投影模式：放大字号、提高对比度。 */
+html[data-teacher='true'][data-theme='riso'] {
+  --c-paper: #ffffff;
+  --c-card: #ffffff;
+  --c-ink: #000000;
+  --c-border: #000000;
+  --c-on-accent: #000000;
+}
+
+html[data-teacher='true'][data-theme='theater'] {
+  --c-paper: #000000;
+  --c-card: #05070d;
+  --c-ink: #ffffff;
+  --c-border: rgba(190, 205, 255, 0.7);
+  --c-on-accent: #000000;
+}
+
+@theme inline {
+  --color-paper: var(--c-paper);
+  --color-ink: var(--c-ink);
+  --color-coral: var(--c-coral);
+  --color-mint: var(--c-mint);
+  --color-butter: var(--c-butter);
+  --color-leaf: var(--c-leaf);
+  --color-card: var(--c-card);
+  --color-on-accent: var(--c-on-accent);
+
+  --font-display:
+    'Fraunces', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, 'Times New Roman',
+    serif;
+  --font-sans:
+    'Plus Jakarta Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:
+    'JetBrains Mono', 'PingFang SC', 'Microsoft YaHei', ui-monospace, 'SFMono-Regular', Menlo,
+    monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--c-paper);
+    color: var(--c-ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    scroll-padding-top: 76px;
+  }
+
+  [id] {
+    scroll-margin-top: 84px;
+  }
+
+  html[data-teacher='true'] {
+    font-size: 118%;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    background-color: var(--c-paper);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% 0%, var(--c-glow), transparent 70%),
+      radial-gradient(var(--c-dot) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      18px 18px;
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: var(--c-butter);
+    color: var(--c-on-accent);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--c-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--c-butter);
+  }
+}
+
+/* 主题切换的 600ms 平滑过渡：只在切换期间启用，避免干扰悬停动效。 */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition:
+    background-color 600ms ease,
+    color 600ms ease,
+    border-color 600ms ease,
+    box-shadow 600ms ease,
+    fill 600ms ease,
+    stroke 600ms ease !important;
+}
+
+/* 剧场模式下墨线边框柔化成发光的细线。 */
+html[data-theme='theater'] .border-ink,
+html[data-theme='theater'] .border-b-ink,
+html[data-theme='theater'] .border-t-ink,
+html[data-theme='theater'] .border-l-ink,
+html[data-theme='theater'] .border-r-ink {
+  border-color: var(--c-border);
+}
+
+@layer components {
+  .riso-card {
+    background-color: var(--c-card);
+    border: 2px solid var(--c-border);
+    border-radius: 14px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .riso-pill {
+    border: 2px solid var(--c-border);
+    border-radius: 9999px;
+    box-shadow: var(--pill-shadow);
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease,
+      background-color 120ms ease;
+  }
+
+  .riso-pill:hover {
+    transform: translate(-1px, -1px);
+  }
+
+  .riso-pill:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 var(--c-border);
+  }
+
+  .riso-pill[data-active='true'] {
+    background-color: var(--c-coral);
+    color: var(--c-on-accent);
+  }
+
+  .riso-pill:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .ink-press {
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease;
+  }
+
+  .ink-press:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 var(--c-border);
+  }
+
+  /* 强调色背景上的文字。 */
+  .on-accent {
+    color: var(--c-on-accent);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border: 2px solid var(--c-border);
+    border-radius: 9999px;
+    background-color: var(--c-card);
+    padding: 0.25rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .chip--accent {
+    background-color: var(--c-butter);
+    color: var(--c-on-accent);
+  }
+
+  .field {
+    border: 2px solid var(--c-border);
+    border-radius: 10px;
+    background-color: var(--c-card);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  /* 横向胶囊条：可滑动时右侧出现渐隐与箭头提示。 */
+  .pill-strip {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    scrollbar-width: thin;
+  }
+
+  .pill-strip[data-overflow='true'] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+  }
+
+  /* 覆盖在 3D 舞台上的 HUD 面板。 */
+  .hud {
+    border: 2px solid var(--c-border);
+    border-radius: 12px;
+    background-color: color-mix(in srgb, var(--c-card) 92%, transparent);
+    box-shadow: var(--pill-shadow);
+    backdrop-filter: blur(6px);
+  }
+}
+
+/* ------------------------------------------------------------ 3D stage */
+.cell-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background-color: var(--c-paper);
+  container: stage / size;
+}
+
+.cell-stage__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  /* 单指纵向手势继续滚动页面；横向拖动仍可环绕，双指用于场景缩放。 */
+  touch-action: pan-y;
+  outline: none;
+}
+
+.cell-stage__canvas:active {
+  cursor: grabbing;
+}
+
+.cell-stage__canvas:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--c-butter);
+}
+
+.cell-stage__labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cell-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
+  border: 2px solid var(--c-border);
+  border-radius: 9999px;
+  background-color: var(--c-card);
+  color: var(--c-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: var(--pill-shadow);
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    opacity 160ms linear,
+    background-color 120ms ease;
+}
+
+.cell-label:hover {
+  background-color: var(--c-butter);
+  color: var(--c-on-accent);
+}
+
+.cell-label[data-active='true'] {
+  background-color: var(--c-coral);
+  color: var(--c-on-accent);
+}
+
+.cell-label__index {
+  padding: 3px 5px;
+  border-radius: 9999px;
+  background-color: var(--c-ink);
+  color: var(--c-paper);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.cell-label[data-active='true'] .cell-label__index,
+.cell-label:hover .cell-label__index {
+  background-color: var(--c-on-accent);
+  color: var(--c-butter);
+}
+
+@media (max-width: 640px) {
+  .cell-stage__labels .cell-label__name {
+    display: none;
+  }
+
+  .cell-stage__labels .cell-label {
+    min-width: 32px;
+    min-height: 32px;
+    justify-content: center;
+  }
+}
+
+/* Compact stages show numbered pins; only the active one keeps its name. */
+@container stage (max-height: 520px) {
+  .cell-label {
+    gap: 4px;
+    padding: 3px 5px;
+    font-size: 11px;
+    box-shadow: 1px 1px 0 var(--c-border);
+  }
+
+  .cell-label__name {
+    display: none;
+  }
+
+  .cell-label[data-active='true'] .cell-label__name {
+    display: inline;
+    padding-right: 4px;
+  }
+}
+
+/* Labels without a number use a small ink dot instead of a numbered pin. */
+.cell-label--dot .cell-label__index {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+}
+
+.stage-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--stage-grain);
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.11 0 0 0 0 0.23 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.22'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------ 减少动态效果 */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .riso-pill,
+  .ink-press,
+  .cell-label {
+    transition: none;
+  }
+}
+
+html[data-motion='off'] {
+  scroll-behavior: auto;
+}
+
+html[data-motion='off'] *,
+html[data-motion='off'] *::before,
+html[data-motion='off'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+html[data-motion='off'] .riso-pill:hover,
+html[data-motion='off'] .riso-pill:active,
+html[data-motion='off'] .ink-press:active {
+  transform: none;
+}
+
+/* 教师投影模式：隐藏交互杂物。 */
+html[data-teacher='true'] .teacher-hide {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------ 打印 */
+@media print {
+  header,
+  footer,
+  nav,
+  .no-print,
+  .teacher-hide {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .riso-card {
+    box-shadow: none !important;
+    border-color: #000 !important;
+    break-inside: avoid;
+  }
+}

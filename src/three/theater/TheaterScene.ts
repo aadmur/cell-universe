@@ -1,0 +1,161 @@
+import * as THREE from 'three';
+import type { StageElements, StageApi } from '../../lib/useStage';
+import type { TheaterMeta } from '../../content/theaters';
+import { Stage } from '../runtime';
+import { buildChloroplastModel } from '../layers/chloroplast';
+import { buildThylakoid } from '../layers/thylakoid';
+import { addOutline, toon } from '../materials';
+import { COLORS } from '../palette';
+import { buildMitochondrionTheater } from './Mitochondrion';
+import { buildMitochondrialMembrane } from './MitochondrialMembrane';
+import type { MembraneModel } from './sceneHelpers';
+
+export interface TheaterSceneProps {
+  meta: TheaterMeta;
+  view: 'organelle' | 'membrane';
+  activeStep: number;
+  playing: boolean;
+  labelsOn: boolean;
+  onSelectStep: (step: number) => void;
+  onLost: () => void;
+}
+
+export interface TheaterSceneHandle extends StageApi {
+  zoom(factor: number): void;
+  reset(): void;
+}
+
+export function createTheaterScene(
+  elements: StageElements,
+  getProps: () => TheaterSceneProps,
+): TheaterSceneHandle {
+  let localTime = 0;
+  let overviewRadius = 65;
+  let previousView: TheaterSceneProps['view'] | null = null;
+  let previousStep = -1;
+  let membrane: MembraneModel;
+  let organelle: { group: THREE.Group; update(time: number): void };
+  let highlight: THREE.Mesh;
+  const labelViews = new Map<string, 'organelle' | 'membrane'>();
+  const membraneLabelSteps = new Map<string, number[]>();
+
+  const stage = new Stage({
+    canvas: elements.canvas,
+    container: elements.container,
+    labelLayer: elements.labelLayer,
+    fov: 36,
+    near: 0.1,
+    far: 500,
+    orbit: { minRadius: 5, maxRadius: 160, panLimit: 28, onReset: () => applyCamera() },
+    build(ctx) {
+      const props = getProps();
+      if (props.meta.id === 'chloroplast') {
+        organelle = buildChloroplastModel();
+        membrane = buildThylakoid({ calvin: true });
+      } else {
+        organelle = buildMitochondrionTheater();
+        membrane = buildMitochondrialMembrane();
+      }
+      ctx.scene.add(organelle.group, membrane.group);
+      for (const label of props.meta.labels) {
+        ctx.labels?.add({
+          id: `organelle-${label.id}`,
+          text: label.text,
+          anchor: new THREE.Vector3(...label.pos),
+        });
+        labelViews.set(`organelle-${label.id}`, 'organelle');
+      }
+      for (const label of membrane.labels) {
+        const id = `membrane-${label.id}`;
+        ctx.labels?.add({
+          id,
+          text: label.text,
+          index: String(label.steps[0] ?? ''),
+          anchor: new THREE.Vector3(...label.pos),
+          onClick: () => getProps().onSelectStep(label.steps[0] ?? 0),
+        });
+        labelViews.set(id, 'membrane');
+        membraneLabelSteps.set(id, label.steps);
+      }
+      highlight = new THREE.Mesh(
+        new THREE.TorusGeometry(3, 0.13, 10, 48),
+        toon(COLORS.butter, { emissive: COLORS.butter, emissiveIntensity: 0.6 }),
+      );
+      addOutline(highlight, 0.05);
+      highlight.visible = false;
+      ctx.scene.add(highlight);
+    },
+    frame(ctx, dt) {
+      const props = getProps();
+      if (props.playing && !ctx.reduced()) localTime += dt;
+      organelle.group.visible = props.view === 'organelle';
+      membrane.group.visible = props.view === 'membrane';
+      organelle.update(localTime);
+      membrane.update(localTime, props.activeStep);
+      if (previousView !== props.view) {
+        previousView = props.view;
+        previousStep = -1;
+        applyCamera();
+      }
+      if (previousStep !== props.activeStep) {
+        previousStep = props.activeStep;
+        applyCamera();
+      }
+      const activeSpot = membrane.highlights[props.activeStep];
+      highlight.visible = props.view === 'membrane' && Boolean(activeSpot);
+      if (activeSpot) {
+        highlight.position.set(activeSpot[0], activeSpot[1], 2.6);
+        highlight.quaternion.copy(ctx.camera.quaternion);
+        highlight.scale.setScalar(1 + Math.sin(localTime * 2) * 0.05);
+      }
+      for (const [id, view] of labelViews) ctx.labels?.setHidden(id, view !== props.view);
+      ctx.labels?.update(ctx.camera, ctx.width(), ctx.height(), {
+        show: props.labelsOn,
+        active: id => membraneLabelSteps.get(id)?.includes(props.activeStep) ?? false,
+        dim: id => props.activeStep > 0 && labelViews.get(id) === 'membrane' &&
+          !(membraneLabelSteps.get(id)?.includes(props.activeStep) ?? false),
+      });
+      ctx.stage.drift = props.view === 'organelle' && props.playing ? 'sway' : 'none';
+    },
+    resize(ctx, width, height) {
+      const aspect = width / Math.max(height, 1);
+      ctx.camera.fov = width < 540 ? 44 : aspect < 1.2 ? 40 : 36;
+      ctx.camera.updateProjectionMatrix();
+      const halfFov = THREE.MathUtils.degToRad(ctx.camera.fov / 2);
+      overviewRadius = Math.min(145, Math.max(
+        26 / (Math.tan(halfFov) * aspect),
+        22 / Math.tan(halfFov),
+      ));
+      if (previousView === 'membrane') applyCamera();
+    },
+    onContextLost: () => getProps().onLost(),
+  });
+
+  function applyCamera(): void {
+    const { view, activeStep } = getProps();
+    if (view === 'organelle') {
+      stage.orbit.setGoal({ theta: 0.2, phi: 0.87, radius: 9.5, target: new THREE.Vector3(0, 0, 0) });
+    } else {
+      const point = membrane.highlights[activeStep];
+      const narrow = elements.container.clientWidth < 540;
+      const focus = activeStep > 0 && point && !narrow;
+      stage.orbit.setGoal({
+        theta: 0.03,
+        phi: 1.48,
+        radius: focus ? 28 : overviewRadius,
+        target: new THREE.Vector3(...(focus ? point : [0, -2.5, 0] as [number, number, number])),
+      });
+    }
+    stage.orbit.touch();
+    if (stage.ctx.reduced()) stage.orbit.snap();
+  }
+
+  applyCamera();
+  stage.orbit.snap();
+  stage.start();
+  return {
+    zoom(factor) { stage.orbit.zoom(factor); },
+    reset() { applyCamera(); },
+    dispose() { stage.dispose(); },
+  };
+}
