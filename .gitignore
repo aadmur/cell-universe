@@ -8,3 +8,6 @@ playwright-report/
 .env*
 .cache/
 
+
+release/studio/
+__pycache__/
