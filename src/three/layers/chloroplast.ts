@@ -162,6 +162,7 @@ export function buildChloroplastModel(): ChloroplastModel {
   flat(new THREE.RingGeometry(0.915, 0.94, 72, 1), COLORS.leaf, 0.002);
   flat(new THREE.RingGeometry(0.94, 0.965, 72, 1), 0xe6f6ec, 0.002);
   flat(new THREE.RingGeometry(0.965, 1.0, 72, 1), COLORS.granum, 0.002);
+  group.children.forEach(mesh => { mesh.userData.envelope = true });
 
   // 基粒与基质片层。
   const stacks: Array<{ stack: ReturnType<typeof buildGranumStack>; base: THREE.Vector3; top: THREE.Vector3 }> = [];

@@ -8,6 +8,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   base: '/',
+  preview: { port: 4183 },
+  server: { watch: { ignored: ['**/release/**', '**/test-results/**', '**/*.log'] } },
   plugins: [
     react(),
     tailwindcss(),
@@ -59,7 +61,16 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,svg,woff2,webp,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,woff2,webp,png,wasm}'],
+        runtimeCaching: [{
+          urlPattern: /\/assets\/[^/]+\.(?:glb|hdr)$/,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'theater-assets',
+            expiration: { maxEntries: 6 },
+            cacheableResponse: { statuses: [200] },
+          },
+        }],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         cleanupOutdatedCaches: true,
       },

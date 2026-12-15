@@ -24,7 +24,7 @@ try {
     }).observe(document,{subtree:true,childList:true,attributes:true});
     sessionStorage.setItem('pca-intro','1');
   });
-  await page.goto('http://127.0.0.1:'+(process.env.PORT||'4173'));
+  await page.goto('http://127.0.0.1:'+(process.env.PORT||'4183'));
   await page.waitForFunction(()=>window.readyAt);
   const stats=await page.evaluate(()=>{
     const gl=document.querySelector('.lens canvas').getContext('webgl2');

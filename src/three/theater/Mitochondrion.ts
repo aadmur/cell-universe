@@ -41,6 +41,7 @@ export function buildMitochondrionTheater(): OrganelleModel {
   face(new THREE.RingGeometry(0.89, 0.925, 64), COLORS.butter, cutY + 0.006);
   face(new THREE.RingGeometry(0.925, 0.947, 64), COLORS.card, cutY + 0.007);
   face(new THREE.RingGeometry(0.947, 1, 64), COLORS.mito, cutY + 0.008);
+  group.children.forEach(mesh => { mesh.userData.envelope = true });
 
   // 内膜向基质折叠形成管状嵴，不是游离的膜泡。
   const cristae: THREE.Group[] = [];

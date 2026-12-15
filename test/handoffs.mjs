@@ -7,7 +7,7 @@ try{
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('console',m=>{if(m.type()==='error'||/GL_INVALID|Shader Error|构建失败/.test(m.text()))errors.push(m.text())});
-  await page.goto('http://127.0.0.1:'+(process.env.PORT||'4173')+'/');
+  await page.goto('http://127.0.0.1:'+(process.env.PORT||'4183')+'/');
   await page.getByRole('button',{name:'自由探索'}).click();
   await page.waitForTimeout(750);
   const results=await page.evaluate(async()=>{

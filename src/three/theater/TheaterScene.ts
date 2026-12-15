@@ -10,6 +10,7 @@ import { COLORS } from '../palette';
 import { buildMitochondrionTheater } from './Mitochondrion';
 import { buildMitochondrialMembrane } from './MitochondrialMembrane';
 import type { MembraneModel } from './sceneHelpers';
+import type { loadEnvelope } from './bakedEnvelope';
 
 export interface TheaterSceneProps {
   meta: TheaterMeta;
@@ -39,6 +40,8 @@ export function createTheaterScene(
   let previousView: TheaterSceneProps['view'] | null = null;
   let previousStep = -1;
   let previousFocus:string|undefined;
+  let disposed = false;
+  let envelope: Awaited<ReturnType<typeof loadEnvelope>> | undefined;
   let membrane: MembraneModel;
   let organelle: { group: THREE.Group; update(time: number): void };
   let highlight: THREE.Mesh;
@@ -109,7 +112,10 @@ export function createTheaterScene(
       membrane.group.scale.setScalar(.075+.925*amount);
       setFade(shellPaint,1-amount);
       setFade(machinePaint,amount);
-      if(organelle.group.visible)organelle.update(localTime);
+      if (organelle.group.visible) {
+        organelle.update(localTime);
+        if (!ctx.reduced()) envelope?.animate(dt);
+      }
       if(membrane.group.visible)membrane.update(localTime, props.activeStep);
       if (previousView !== props.view) {
         const initial=previousView===null;
@@ -186,6 +192,26 @@ export function createTheaterScene(
   applyCamera();
   stage.orbit.snap();
   stage.start();
+  // The original cutaway stays interactive throughout download and decoding.
+  const id = getProps().meta.id;
+  elements.canvas.dataset.envelope = 'procedural';
+  void import('./bakedEnvelope').then(async ({ loadEnvelope }) => {
+    if (disposed) return;
+    const result = await loadEnvelope(id);
+    if (disposed) return result.dispose();
+    envelope = result;
+    shellPaint.push(...prepareFade(result.root));
+    for (const part of organelle.group.children) {
+      if (part.userData.envelope) part.visible = false;
+    }
+    organelle.group.add(result.root);
+    stage.scene.environment = result.environment;
+    stage.refreshTheme();
+    elements.canvas.dataset.envelope = result.environment ? 'draco-hdr' : 'draco';
+  }).catch(() => {
+    // Optional assets may be unavailable on the first offline visit.
+    if (!disposed) elements.canvas.dataset.envelope = 'procedural';
+  });
   return {
     zoom(factor) { stage.orbit.zoom(factor); },
     reset,
@@ -196,6 +222,13 @@ export function createTheaterScene(
       return saveStage(stage,meta.title,membraneView?'膜上分子机器':subject,
         membraneView? 2.25:meta.id==='chloroplast'?1000:2000/9);
     },
-    dispose() { stage.dispose();releaseScope('outer');releaseScope('inner') },
+    dispose() {
+      disposed = true;
+      stage.scene.environment = null;
+      envelope?.dispose();
+      stage.dispose();
+      releaseScope('outer');
+      releaseScope('inner');
+    },
   };
 }

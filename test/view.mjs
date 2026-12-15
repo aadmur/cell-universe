@@ -5,7 +5,7 @@ for(let width of widths.map(Number)){
  const page=await browser.newPage({viewport:{width,height:width>800?900:844},reducedMotion:'reduce',serviceWorkers:'block'});
  page.on('pageerror',console.error);
  page.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.text().slice(0,500))});
- await page.goto('http://127.0.0.1:'+(process.env.PORT||'4173')+target);
+ await page.goto('http://127.0.0.1:'+(process.env.PORT||'4183')+target);
  await page.waitForSelector('main');
  if(process.env.DARK)await page.getByRole('button',{name:/主题：/}).click();
  await page.waitForTimeout(1000);
