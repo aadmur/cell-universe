@@ -15,6 +15,7 @@ import {buildPlate,greenFocus} from '../layers/plate';
 import {buildMaize} from '../layers/maize';
 import { getGlowTexture, mulberry32 } from '../textures';
 import { trackPulse } from '../theme';
+import { envelopeLayer } from '../theater/envelopeLayer';
 
 export const DEPTH_MIN = -0.5;
 export const DEPTH_MAX = 7.62;
@@ -119,6 +120,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
   let tissue: TissueModel | null = null;
   let fx: JourneyFx | null = null;
   let cellOpacity = 0;
+  let envelope: ReturnType<typeof envelopeLayer>;
   let lastHud = { depth: -1, barNm: -1, barPx: -1 };
   const layers: Layer[] = [];
   const pending = new Set<number>();
@@ -187,7 +189,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
       // 倾斜后的焦点：把主基粒顶面换算到层坐标。
       const focus = chloroplast.focus.clone().applyMatrix4(chloroplast.group.matrix);
       const look = new THREE.Vector3(0, 0.15, 0).applyMatrix4(chloroplast.group.matrix);
-      addLayer(ctx, {
+      const greenLayer: Layer = {
         id: 'chloroplast',
         group: holder,
         metersPerUnit: 1e-6,
@@ -197,7 +199,9 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
         update: (t) => chloroplast.update(t),
         look,
         lookRange: [5.5, 5.9],
-      });
+      };
+      addLayer(ctx, greenLayer);
+      envelope = envelopeLayer(ctx, 'chloroplast', chloroplast.group, greenLayer.materials);
 
       // Show only separated landmarks here. The full index lives in the atlas.
       const cellGroup = cell.group;
@@ -420,6 +424,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
         layer.group.visible = visible;
         if (layer.id === 'cell') cellOpacity = opacity;
         if (!visible) continue;
+        if (layer.id === 'chloroplast') envelope.update(dt);
         const scale = layer.metersPerUnit / viewMeters;
         layer.group.scale.setScalar(scale);
         layer.group.position.copy(layer.focus).multiplyScalar(-scale);
@@ -538,6 +543,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
       disposed = true;
       for (const timer of pending) window.clearTimeout(timer);
       pending.clear();
+      envelope.dispose();
       stage.dispose();
       for (const name of ['journey-maize', 'journey-leaf', 'journey-tissue', 'journey-cell', 'journey-chloroplast', 'journey-granum', 'journey-molecule']) {
         releaseScope(name);

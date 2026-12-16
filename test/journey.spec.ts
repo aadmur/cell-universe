@@ -21,6 +21,7 @@ test('七站都可直达，普通滚轮不劫持，剧场切换保留 WebGL 上�
   await page.goto('/');
   const stage=page.locator('.lens canvas');
   await expect(stage).toBeVisible();
+  expect(await stage.getAttribute('data-envelope')).toBeNull();
   await expect(page.locator('.landmark')).toHaveCount(5);
   const old=await stage.elementHandle();
   await stage.focus();
@@ -30,6 +31,7 @@ test('七站都可直达，普通滚轮不劫持，剧场切换保留 WebGL 上�
   for(const [i,stop] of journey.stops.entries()){
     await page.locator('.station-track button').nth(i).click();
     await expect(page.locator('.station-story h2')).toHaveText(stop.title);
+    if (i===4) await expect(stage).toHaveAttribute('data-envelope','draco-hdr');
     await expect(page.locator('.scale-meter strong')).toHaveText(journey.hero.units[i]);
     const nonEmpty=await stage.evaluate((canvas:HTMLCanvasElement)=>{
       const out=document.createElement('canvas');

@@ -1,5 +1,6 @@
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {gzipSync} from 'node:zlib';
 import {seo,site} from './src/content/site';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -8,11 +9,24 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   base: '/',
-  preview: { port: 4183 },
+  preview: { port: 4183, strictPort: true, host: '127.0.0.1' },
   server: { watch: { ignored: ['**/release/**', '**/test-results/**', '**/*.log'] } },
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: 'pack-theater-hdr',
+      apply: 'build',
+      enforce: 'pre',
+      load(id) {
+        if (!id.endsWith('/interior.hdr?url')) return;
+        const reference = this.emitFile({
+          type: 'asset', name: 'interior.hdr.gz',
+          source: gzipSync(readFileSync(id.slice(0,-4))),
+        });
+        return 'export default import.meta.ROLLUP_FILE_URL_' + reference;
+      },
+    },
     {
       name:'chapter-heads',
       apply:'build',
@@ -62,8 +76,9 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,svg,woff2,webp,png,wasm}'],
+        globIgnores: ['prologue/[1-5].webp'],
         runtimeCaching: [{
-          urlPattern: /\/assets\/[^/]+\.(?:glb|hdr)$/,
+          urlPattern: /\/assets\/[^/]+\.(?:glb|hdr|gz)$/,
           handler: 'CacheFirst',
           options: {
             cacheName: 'theater-assets',

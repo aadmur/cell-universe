@@ -18,8 +18,9 @@ def encode(i):
     if not movie.exists():
         raise FileNotFoundError(movie)
     base = [ffmpeg, '-v', 'error', '-y', '-threads', '3', '-i', str(movie)]
-    subprocess.run([*base, '-ss', '2.5', '-frames:v', '1', '-vf', 'scale=1280:720',
-                    '-quality', '88', str(OUT/f'{i}.webp')], check=True)
+    for suffix, size, quality in [('', '1280:720', '88'), ('-thumb','480:270','82')]:
+        subprocess.run([*base, '-ss', '2.5', '-frames:v', '1', '-vf', 'scale='+size,
+                        '-quality', quality, str(OUT/f'{i}{suffix}.webp')], check=True)
     for suffix, width, bitrate, quality in [('','3840',16,19),('-small','1280',2,21)]:
         path = OUT/f'{i}{suffix}.mp4'
         subprocess.run([*base, '-an', '-map_metadata', '-1', '-vf', 'scale='+width+':-2',

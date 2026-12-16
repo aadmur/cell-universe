@@ -13,6 +13,7 @@ import {
 import { Breadcrumbs } from '../components/layout/Chrome';
 import { EndosymbiosisPlayer } from '../components/theater/EndosymbiosisPlayer';
 import { TheaterStage } from '../components/theater/TheaterStage';
+import { Prologue } from '../components/theater/Prologue';
 import {ScrollStory} from '../components/ScrollStory';
 import { useReducedMotion } from '../components/processes/useProcessPlayback';
 import '../components/theater/theater.css';
@@ -146,6 +147,7 @@ export default function TheaterPage() {
       <Link className="theater-other" to={meta.other.to}>{meta.other.label}<ArrowRight size={14} /></Link>
     </header>
 
+    {view === 'organelle' && <Prologue key={meta.id} reduced={reduced}/>}
     <ScrollStory key={meta.id} disabled={view!=='membrane'||reduced} steps={meta.membraneSteps.length}
       progress={(Math.max(0,activeStep-1)+stepProgress)/meta.membraneSteps.length}
       onSeek={p=>{
@@ -156,7 +158,7 @@ export default function TheaterPage() {
         setStepProgress(value-index);
       }}>
     <div className="theater-layout">
-      <section className="theater-main riso-card" aria-label={`${meta.short}实时三维舞台`}>
+      <section id="theater-stage" className="theater-main riso-card" aria-label={`${meta.short}实时三维舞台`}>
         <div className="theater-toolbar">
           <button className="riso-pill" type="button" data-active={view === 'organelle'}
             aria-pressed={view === 'organelle'} onClick={() => changeView('organelle')}>
