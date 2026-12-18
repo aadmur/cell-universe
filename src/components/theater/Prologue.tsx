@@ -14,7 +14,10 @@ export function Prologue({ reduced }: { reduced: boolean }) {
   const [seen, setSeen] = useState(false);
   const [failed, setFailed] = useState(false);
   const player = useRef<HTMLVideoElement>(null);
-  const resume = useRef<{at: number; paused: boolean} | null>(null);
+  const resumeAt = useRef<number | null>(null);
+  // A newly mounted video reports paused until autoplay actually starts.
+  // Carry playback intent across source changes, including slow first loads.
+  const paused = useRef(false);
   const follow = useRef(false);
   const region = useRef<HTMLElement>(null);
   const open = shot !== null;
@@ -37,7 +40,8 @@ export function Prologue({ reduced }: { reduced: boolean }) {
   useEffect(() => { if (reduced) player.current?.pause() }, [reduced]);
 
   function start(index: number) {
-    resume.current = null;
+    resumeAt.current = null;
+    paused.current = false;
     follow.current = !open || document.activeElement === player.current;
     setFailed(!navigator.onLine);
     setShot(index);
@@ -49,7 +53,7 @@ export function Prologue({ reduced }: { reduced: boolean }) {
   function switchQuality(next: Source) {
     const video = player.current;
     if (video && next !== quality) {
-      resume.current = {at: video.currentTime, paused: video.paused};
+      resumeAt.current ??= video.currentTime;
     }
     setFailed(!navigator.onLine);
     setQuality(next);
@@ -57,12 +61,11 @@ export function Prologue({ reduced }: { reduced: boolean }) {
   function ready(video: HTMLVideoElement) {
     if (follow.current) video.focus({preventScroll:true});
     follow.current = false;
-    if (resume.current) {
-      video.currentTime = resume.current.at;
-      if (resume.current.paused) video.pause();
-      resume.current = null;
+    if (resumeAt.current !== null) {
+      if (resumeAt.current > 0) video.currentTime = resumeAt.current;
+      resumeAt.current = null;
     }
-    if (document.hidden) video.pause();
+    if (document.hidden || paused.current) video.pause();
   }
   function skip() {
     player.current?.pause();
@@ -106,7 +109,9 @@ export function Prologue({ reduced }: { reduced: boolean }) {
       {failed ? <img src={'/prologue/'+(shot+1)+'-thumb.webp'} alt={active.title}/> :
         <video ref={player} key={shot+quality}
           src={'/prologue/'+(shot+1)+(quality==='HD'?'-small':'')+'.mp4'}
-          poster={'/prologue/'+(shot+1)+'.webp'} controls muted playsInline autoPlay
+          poster={'/prologue/'+(shot+1)+'.webp'} controls muted playsInline autoPlay={!paused.current}
+          onPlay={()=>{paused.current=false}}
+          onPause={e=>{if(!e.currentTarget.ended) paused.current=true}}
           onLoadedMetadata={e=>ready(e.currentTarget)}
           aria-label={active.title} aria-describedby="shot-text" onEnded={next} onError={fallback}/>}
     </div>}
