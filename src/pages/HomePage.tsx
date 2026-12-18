@@ -43,17 +43,23 @@ function nearestStop(depth: number): number {
 }
 
 function JourneySection() {
+  const [params] = useSearchParams();
+  const linkedIndex = journey.stops.findIndex(s => s.id === params.get('stop'));
+  // The child WebGL stage draws synchronously, before effects can scroll the page
+  // or turn off a saved free-exploration session.
+  const firstStop = useRef(linkedIndex);
+  const initial = journey.stops[linkedIndex >= 0 ? linkedIndex : 3];
   const trackRef = useRef<HTMLElement>(null);
   const sceneRef = useRef<JourneyHandle | null>(null);
-  const scrollF = useRef(0);
+  const scrollF = useRef(linkedIndex+1);
   const filmDepth = useRef<number | null>(null);
   const timeline = useRef<gsap.core.Timeline | null>(null);
   const filmStarted = useRef(false);
-  const [hud, setHud] = useState<Hud>({ depth: CELL_DEPTH, viewNm: 46000, barNm: 10000, barPx: 110 });
+  const [hud, setHud] = useState<Hud>(()=>({depth:stopDepth(initial),viewNm:initial.viewNm,barNm:initial.viewNm/5,barPx:110}));
   const hudRef = useRef(hud);
   hudRef.current = hud;
   const [details,setDetails]=useState(false);
-  const [hero,setHero]=useState(true);
+  const [hero,setHero]=useState(linkedIndex<0);
   const motion=useAppStore(s=>s.motion);
   const [film, setFilm] = useState(false);
   const [ready, setReady] = useState(false);
@@ -62,7 +68,6 @@ function JourneySection() {
   const depth = useAppStore((s) => s.journeyDepth);
   const theme = useAppStore((s) => s.theme);
   const navigate = useNavigate();
-  const [params] = useSearchParams();
 
   // 滚动即推进：ScrollTrigger 把滚动位置映射成缩放深度。
   useEffect(() => {
@@ -82,6 +87,7 @@ function JourneySection() {
   }, []);
 
   const getDepth = useCallback(() => {
+    if(firstStop.current>=0)return STOP_DEPTHS[firstStop.current];
     if (filmDepth.current !== null) return filmDepth.current;
     const s = useAppStore.getState();
     return s.freeExplore ? s.journeyDepth : depthAt(scrollF.current);
@@ -159,14 +165,15 @@ function JourneySection() {
 
   // 学习路径可以直接跳到某一站。
   useEffect(() => {
-    const stop = params.get('stop');
-    const index = journey.stops.findIndex((s) => s.id === stop);
-    if (index >= 0) {
+    if (linkedIndex >= 0) {
       skipFilm();
       useAppStore.getState().setFreeExplore(false);
-      scrollToStop(index,false);
+      scrollF.current=linkedIndex+1;
+      setHero(false);
+      scrollToStop(linkedIndex,false);
     }
-  }, [params, scrollToStop,skipFilm]);
+    firstStop.current=-1;
+  }, [linkedIndex, scrollToStop,skipFilm]);
 
   const jump = useCallback(
     (index: number) => {

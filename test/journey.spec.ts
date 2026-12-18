@@ -3,6 +3,26 @@ import {journey} from '../src/content/journey';
 import {readFile} from 'node:fs/promises';
 import {seo} from '../src/content/site';
 
+test('玉米直达链接从首次挂载起只显示 2 m，覆盖上次自由探索的深度',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    localStorage.setItem('pca-app',JSON.stringify({state:{freeExplore:true,journeyDepth:6.6},version:0}));
+    const readings=new Set<string>();
+    Object.assign(window,{readings});
+    new MutationObserver(()=>{
+      const text=document.querySelector('.scale-meter strong')?.textContent;
+      if(text)readings.add(text);
+    }).observe(document,{subtree:true,childList:true,characterData:true});
+  });
+  await page.goto('/?stop=maize');
+  await expect(page.locator('.station-story h2')).toHaveText('一株玉米');
+  await expect(page.locator('.scale-meter strong')).toHaveText('2 m');
+  await expect(page.locator('.lens canvas')).toBeVisible();
+  await page.waitForTimeout(1200);
+  await expect(page.locator('.skip-film')).toHaveCount(0);
+  expect(await page.evaluate(()=>Array.from((window as Window & {readings:Set<string>}).readings))).toEqual(['2 m']);
+});
+
 test('所有章节在执行脚本前已提供独立的元信息',async()=>{
   for(const [url,meta] of Object.entries(seo)){
     const html=await readFile('dist'+url+'/index.html','utf8');

@@ -321,8 +321,14 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
 
       fx = { dirs, seeds, motes, specks, fibres, fibreDirs, shafts, motePos, speckPos, fibrePos };
 
-      // 其余五层在首帧之后分批构建，不阻塞第一屏。
-      later(() => {
+      // On a direct visit only the batch containing the destination must be
+      // ready before Stage's first draw. The plain homepage still defers both.
+      const initialDepth = getProps().getDepth();
+      const batch = (eager:boolean, build:()=>void, delay:number) => {
+        if(eager) build();
+        else later(()=>{build();stage.refreshTheme()},delay);
+      };
+      batch(initialDepth < cell.range[1], () => {
         try {
           const maize = withScope('journey-maize',buildMaize);
           addLayer(ctx,{id:'maize',group:maize.group,metersPerUnit:1,
@@ -352,14 +358,13 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
             look: new THREE.Vector3(0, -0.08, 0.3),
             lookRange: [3.3, 3.8],
           });
-          stage.refreshTheme();
         } catch (err) {
           console.warn('叶片或组织层构建失败', err);
         }
         getProps().onReady?.();
       }, 40);
 
-      later(() => {
+      batch(initialDepth > greenLayer.range[2], () => {
         try {
           const granum = withScope('journey-granum', () => buildGranumNeighborhood());
           addLayer(ctx, {
@@ -389,7 +394,6 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
             update: (t) => membrane.update(t, 4),
             look: new THREE.Vector3(-10.2,1,0),
           });
-          stage.refreshTheme();
         } catch (err) {
           console.warn('基粒或分子层构建失败', err);
         }
