@@ -1,5 +1,5 @@
 import * as T from 'three';
-import type { MatTheme } from '../theme';
+import { inkMaterial, toon } from '../materials';
 
 type V = T.Vector3;
 const {sin, cos, PI} = Math;
@@ -65,27 +65,35 @@ export class Surfaces {
   }
 }
 
-// Vertex pigments preserve the light midrib, dark folds and warm silk in both themes.
+// Three shared fills. The ink follows the same UVs and wind morph as each blade.
 export function plantMaterial(map: T.Texture | null, green: boolean, blades=false) {
-  const m=new T.MeshPhongMaterial({
-    side:T.DoubleSide, vertexColors:true, map,
-    specular:green?0x263418:0x382911, shininess:green?24:13,
+  const m=toon(0xffffff,{
+    side:T.DoubleSide, map,
+    theater:green
+      ? {color:0x57746f,emissive:0x59dab4,emissiveIntensity:.055}
+      : {color:0x976451,emissive:0xffae74,emissiveIntensity:.36},
   });
-  m.userData.theme={
-    riso:{color:0xfffef8,emissive:0xfff7dc,emissiveIntensity:.18},
-    theater:{color:0xc5f7f1,emissive:green?0x72ffec:0xffdf95,emissiveIntensity:green ? .86 : 1.16},
-  } satisfies MatTheme;
+  m.vertexColors=true;
+  const ink=inkMaterial();
+  if(blades)m.defines.USE_UV='';
   m.customProgramCacheKey=()=>blades?'maize-blade':'maize-tissue';
   m.onBeforeCompile=shader=>{
+    shader.uniforms.uInk={value:ink.color};
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>', `
       #include <color_fragment>
-      ${blades?`
-        // Longitudinal veins become finer towards the tip. Suppress them below pixel scale.
-        float rib = vMapUv.y * 28.0;
-        float resolved = 1.0 - smoothstep(.18, .62, fwidth(rib));
-        diffuseColor.rgb *= 1.0 + .18 * resolved * pow(abs(cos(3.14159*rib)), 7.0);
-      `:''}
-      totalEmissiveRadiance *= diffuseColor.rgb;
+      totalEmissiveRadiance *= vColor.rgb;
+    `);
+    if(blades) shader.fragmentShader='uniform vec3 uInk;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float d = abs(vUv.y - .5);
+      float px = max(.0001, length(vec2(dFdx(vUv.y), dFdy(vUv.y))));
+      float rib = 1.0 - smoothstep(.014, .021 + .55*px, d);
+      float vein = pow(abs(cos(d*44.0)), 12.0) * (1.0-smoothstep(.02,.06,px));
+      outgoingLight *= 1.0 + .34*vein;
+      outgoingLight += diffuseColor.rgb * vec3(1.6,.48,.32) * rib;
+      float line = clamp(px*1.7,.026,.12);
+      float aa = min(.05,.55*px);
+      outgoingLight = mix(outgoingLight, uInk, smoothstep(.5-line-aa,.5-line+aa,d));
+      #include <opaque_fragment>
     `);
   };
   return m;

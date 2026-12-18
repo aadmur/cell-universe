@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { getGrainTexture, mulberry32 } from '../textures';
+import { addOutline } from '../materials';
+import { COLORS } from '../palette';
 import { addEar } from './maizeEar';
 import { plantMaterial, radial, Surfaces, TAU, vec } from './maizeMesh';
 
@@ -47,7 +49,7 @@ function blade(index:number, material:T.Material){
     control(.92-.12*cos(index*2),(.84+.27*cos(index*2))*bend+.15*tip,.132*sin(index*1.6)),
     control(1,tip,.194*cos(index*2.3)));
   const blade=new Surfaces();
-  const color=new T.Color(index<2?0x8b9e2a:index>10?0x6db22c:0x1b802e);
+  const inks=[0x24805e,0x36ac74,0x65cf8b].map(c=>new T.Color(c));
   const veins=[-1,-.963,-.82,-.65,-.46,-.28,-.14,-.063,-.039,0,.039,.063,.14,.28,.46,.65,.82,.963,1];
   const segments=44;
   const rows=curve.getPoints(segments).map((center,i)=>{
@@ -68,9 +70,7 @@ function blade(index:number, material:T.Material){
   };
   blade.patch(10,veins.length-1,(t,v)=>{
     const k=veins[Math.round(v*(veins.length-1))];
-    const pigment=new T.Color(0x7d9c36).lerp(new T.Color(0x458131),t);
-    if(t>.83) pigment.lerp(new T.Color(0xa7c64c),.32);
-    return [sheath(t,k),pigment.multiplyScalar(.9+.12*cos(k*16))];
+    return [sheath(t,k),inks[t>.83?2:k<0?0:1]];
   });
   blade.patch(segments,veins.length-1,(u,v)=>{
     const {center,normal,across,size}=rows[Math.round(u*segments)];
@@ -83,20 +83,18 @@ function blade(index:number, material:T.Material){
       const arc=sheath(1,k).add(center.clone().sub(origin));
       point.lerp(arc,(1-u/.07)**2);
     }
-    const sun=.04+.26*sin(PI*u)+.075*(index%3);
-    const tint=color.clone().lerp(new T.Color(0x9ec931),sun);
-    tint.lerp(new T.Color(0x19582a),.52*(1-u)**3+.34*(k < 0 ? 1 : 0));
-    if(index<2) tint.lerp(new T.Color(0xc99637),u**4);
-    if(edge<.06)tint.lerp(new T.Color(0xe2eda0),(.76-.35*u)*(k===0?1:.65));
-    if(edge>.99)tint.lerp(new T.Color(0xb4cd55),.28);
-    return [point,tint];
+    const lit=index>9 || (index%3===1 && u>.28);
+    return [point,inks[Number(k>=0)+Number(lit)]];
   });
   // Flex only the unsupported outer part. The collar and camera target remain fixed.
   const geo=blade.geometry();
   const position=geo.getAttribute('position');
+  const uv=geo.getAttribute('uv');
   const flex=new T.BufferAttribute(new Float32Array(position.count*3),3);
   const point=vec();
   for(let i=0;i<position.count;i++){
+    // Rows are sampled more densely near the midrib and both margins.
+    uv.setY(i,.5+.5*veins[i%veins.length]);
     const distance=point.fromBufferAttribute(position,i).sub(origin).dot(outward);
     const weight=T.MathUtils.smoothstep(distance/reach,.6,1);
     flex.setXYZ(i,weight*.009,weight*reach*.04,weight*.014);
@@ -116,9 +114,7 @@ function culm(){
     shaft.patch(10,18,(u,v)=>{
       const y=start+distance*u;
       const r=stalkRadius(y)+.0028*Math.exp(-(((u-.88)*13)**2));
-      const level=.32+.16*cos(v*TAU*3)+.13*sin(v*TAU*8)+.16*u;
-      const pigment=new T.Color(0x34752c).lerp(new T.Color(0xc1d861),level);
-      if(u>.95) pigment.multiplyScalar(.56);
+      const pigment=new T.Color(u>.95?COLORS.ink:cos(v*TAU*3)>.1?0x91d67d:COLORS.leaf);
       return [stem(y).add(radial(TAU*v,r)),pigment];
     });
   }
@@ -147,14 +143,14 @@ function tassel(random:()=>number){
     const curve=new T.CubicBezierCurve3(p,p.clone().add(radial(a,.018,.05)),
       tip.clone().sub(radial(a,.042,.025)),tip);
     rachis.tube(curve,15,5,u=>(i ? .003 : .006)*(1-.9*u),u=>
-      new T.Color(0x849828).lerp(new T.Color(0xb38b24),u));
+      new T.Color(u<.4?0xf19043:COLORS.butter));
     for(let k=0;k<(i?18:33);k++){
       const u=.16+.82*k/(i?18:33);
       const center=curve.getPoint(u);
       const forward=curve.getTangent(u);
       const shift=radial(k*2.4+a,.006+.004*random());
       const point=center.clone().addScaledVector(forward,.014+.009*random()).add(shift);
-      const warm=new T.Color(0xc88024).lerp(new T.Color(0xffda64),random());
+      const warm=new T.Color(random()>.28?COLORS.butter:COLORS.coral);
       florets.tube(new T.LineCurve3(center,point),3,4,t=>.0033*sin(PI*t),
         t=>warm.clone().multiplyScalar(.61+.54*t));
     }
@@ -169,12 +165,16 @@ export function buildMaize(grain: T.Texture | null = getGrainTexture()){
   group.add(plant);
   const green=plantMaterial(grain,true), gold=plantMaterial(grain,false), foliage=plantMaterial(grain,true,true);
   const random=mulberry32(115);
-  plant.add(culm().mesh('maize-culm',green));
+  const stalk=culm().mesh('maize-culm',green);
+  addOutline(stalk,.006);
+  plant.add(stalk);
   const leaves=blades.map((_,i)=>blade(i,foliage));
   leaves.forEach(({mesh})=>plant.add(mesh));
   addEar(plant,stem(blades[earNode][0]),green,gold,random);
   const {rachis,florets}=tassel(random);
-  plant.add(rachis.mesh('maize-tassel',green),florets.mesh('maize-spikelets',gold));
+  const crown=rachis.mesh('maize-tassel',gold);
+  addOutline(crown,.002);
+  plant.add(crown,florets.mesh('maize-spikelets',gold));
   // Pivot at the brace roots. The landing point follows the same rigid transform.
   const focus=leaves[destination].focus.clone();
   return {group,focus, update(t:number){
