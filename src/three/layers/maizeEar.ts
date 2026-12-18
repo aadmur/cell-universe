@@ -127,4 +127,6 @@ export function addEar(plant:T.Group, node:T.Vector3, green:T.Material, gold:T.M
     silks.tube(curve,14,4,u=>.002*(1-.92*u),()=>warm);
   }
   ear.add(silks.mesh('maize-silk',gold));
+  // The exposed face of the ear, in the moving plant's coordinates.
+  return vec(0,.195,.039).applyQuaternion(ear.quaternion).add(base);
 }

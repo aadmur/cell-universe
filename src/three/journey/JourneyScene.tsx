@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { structures } from '../../content/atlas';
-import { journey, stopDepth } from '../../content/journey';
+import { journey, maizeParts, stopDepth, type MaizePart } from '../../content/journey';
 import type { StructureId } from '../../content/types';
 import { StageView, useStage, type StageElements } from '../../lib/useStage';
 import { buildChloroplastModel, buildGranumNeighborhood } from '../layers/chloroplast';
@@ -10,7 +10,7 @@ import { buildThylakoid } from '../layers/thylakoid';
 import { buildTissue, type TissueModel } from '../layers/tissue';
 import { prepareFade, releaseScope, setFade, withScope } from '../materials';
 import { COLORS } from '../palette';
-import { Stage, type StageContext } from '../runtime';
+import { Stage, type LeaderPositions, type StageContext } from '../runtime';
 import {buildPlate,greenFocus} from '../layers/plate';
 import {buildMaize} from '../layers/maize';
 import { getGlowTexture, mulberry32 } from '../textures';
@@ -37,6 +37,7 @@ export interface JourneySceneProps {
   onReset?: () => void;
   onZoom?: (factor: number) => void;
   onSelectStructure?: (id: StructureId) => void;
+  onSelectPart?: (id: MaizePart) => void;
   /** 叶片与组织层构建完成（入场镜头可以开始）。 */
   onReady?: () => void;
 }
@@ -109,6 +110,29 @@ function niceBar(viewNm: number, height: number, width=Infinity): { barNm: numbe
 }
 
 export const CELL_DEPTH = stopDepth(journey.stops[3]);
+
+const leaders = {
+  cell: {
+    wide:{wall:[.115,.22],chloroplast:[.85,.22],nucleus:[.095,.62],vacuole:[.89,.51],mitochondria:[.81,.81]},
+    narrow:{wall:[.135,.18],chloroplast:[.84,.18],nucleus:[.115,.68],vacuole:[.88,.49],mitochondria:[.8,.78]},
+  },
+  maize: {
+    wide:{
+      'maize-tassel':[.705,.105],'maize-blade':[.185,.285],'maize-ear':[.817,.497],
+      'maize-stem':[.14,.562],'maize-sheath':[.805,.666],'maize-roots':[.32,.905],
+    },
+    narrow:{
+      'maize-tassel':[.79,.093],'maize-blade':[.135,.29],'maize-ear':[.875,.49],
+      'maize-stem':[.103,.567],'maize-sheath':[.872,.661],'maize-roots':[.234,.91],
+    },
+  },
+} as const satisfies Record<string,Record<'wide'|'narrow',LeaderPositions>>;
+
+export function landmarkStop(depth:number){
+  if(depth<.35)return 'maize';
+  if(depth>4.2 && depth<4.52)return 'cell';
+  return null;
+}
 
 function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
   let depth = CELL_DEPTH;
@@ -331,6 +355,12 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
       batch(initialDepth < cell.range[1], () => {
         try {
           const maize = withScope('journey-maize',buildMaize);
+          for(const key of Object.keys(maizeParts) as MaizePart[]){
+            ctx.labels?.add({
+              id:'maize-'+key, text:maizeParts[key].name, anchor:maize.anchors[key],
+              onClick:()=>getProps().onSelectPart?.(key),
+            });
+          }
           addLayer(ctx,{id:'maize',group:maize.group,metersPerUnit:1,
             focus:maize.focus,look:new THREE.Vector3(),lookRange:[-.28,.33],
             range:[-9,-9,.34,.82],materials:[],update:maize.update});
@@ -515,11 +545,10 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
         });
       }
 
-      // 标签只在细胞这一站显示。
-      const showLabels = props.labelsOn && cellOpacity > 0.95 && depth > 4.2 && depth < 4.52;
+      const labelStop = props.labelsOn && landmarkStop(depth);
       ctx.labels?.update(ctx.camera, ctx.width(), ctx.height(), {
-        show: showLabels,
-        leaders: true,
+        show: !!labelStop,
+        leaders: labelStop ? leaders[labelStop][ctx.width()>=560?'wide':'narrow'] : undefined,
       });
 
       // HUD：当前尺度与比例尺。

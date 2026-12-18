@@ -1,5 +1,15 @@
 /** 主线：十的次方之旅。深度 d = −log10(视野高度 / 米)。 */
 
+export const maizeParts = {
+  tassel: {name:'雄穗', detail:'看植株最顶端的分枝。花药成熟后会散出花粉，风能把花粉带到另一株玉米的花丝上。'},
+  blade: {name:'叶片', detail:'顺着浅色的主脉看，两侧还有许多平行的叶脉。绿色叶片利用光能制造有机物，下一站会放大其中一段。'},
+  ear: {name:'果穗', detail:'果穗从叶腋长出。每一根花丝都与一朵雌花相连，受精后子房发育成一粒玉米。模型剥开了部分苞叶，方便观察籽粒。'},
+  stem: {name:'茎', detail:'叶片着生的位置叫节，相邻两节之间叫节间。茎支撑叶片和果穗，里面的维管束负责运输水、无机盐和有机物。'},
+  sheath: {name:'叶鞘', detail:'顺着叶片往下找，包住茎的部分就是叶鞘。叶鞘和向外展开的叶片属于同一片叶。'},
+  roots: {name:'支持根', detail:'茎基部的节上长出一圈斜向下的根，帮助植株站稳。模型只画出地面附近的部分。'},
+} as const;
+export type MaizePart = keyof typeof maizeParts;
+
 export interface JourneyStop {
   id: 'maize' | 'leaf' | 'tissue' | 'cell' | 'chloroplast' | 'granum' | 'molecule';
   title: string;

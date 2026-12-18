@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Compass, Info, SkipForward, Mouse, Play, Orbit, X, Move3D } from 'lucide-react';
 import '../components/journey/journey.css';
 import { JourneyHud } from '../components/journey/JourneyHud';
-import { journey, stopDepth, type JourneyStop } from '../content/journey';
+import { journey, maizeParts, stopDepth, type JourneyStop, type MaizePart } from '../content/journey';
 import { site } from '../content/site';
 import { formatNm } from '../lib/format';
 import { exportPoster } from '../lib/poster';
@@ -58,7 +58,7 @@ function JourneySection() {
   const [hud, setHud] = useState<Hud>(()=>({depth:stopDepth(initial),viewNm:initial.viewNm,barNm:initial.viewNm/5,barPx:110}));
   const hudRef = useRef(hud);
   hudRef.current = hud;
-  const [details,setDetails]=useState(false);
+  const [details,setDetails]=useState<false|'all'|MaizePart>(false);
   const [hero,setHero]=useState(linkedIndex<0);
   const motion=useAppStore(s=>s.motion);
   const [film, setFilm] = useState(false);
@@ -290,12 +290,12 @@ function JourneySection() {
             </div>
             <div className="journey-hints">
               <span><Mouse size={16}/>{free?'拖动标尺': '滚动推进'}</span><span><Move3D size={17}/>拖拽旋转</span>
-              <button type="button" onClick={()=>setDetails(true)}><Info size={15}/>{currentHero?journey.hero.annotation:'全部考点'}</button>
+              <button type="button" onClick={()=>setDetails('all')}><Info size={15}/>{currentHero?journey.hero.annotation:'全部考点'}</button>
             </div>
           </div>
           <div className="lens">
             <JourneyScene sceneRef={sceneRef} getDepth={getDepth} labelsOn={labelsOn}
-              onHud={setHud} onZoom={zoom} onReset={reset}
+              onHud={setHud} onZoom={zoom} onReset={reset} onSelectPart={setDetails}
               onSelectStructure={(id)=>navigate('/atlas?focus='+id)} onReady={()=>setReady(true)} />
             <div className="reticle" aria-hidden="true"><i/><i/><i/><i/></div>
             <div className="lens-stars" aria-hidden="true">{[1,2,3].map(i=><svg key={i} width="34" height="38" viewBox="0 0 34 38">
@@ -312,14 +312,23 @@ function JourneySection() {
           />
         </div>
       </div>
-      {details && <Reading stop={stop} onClose={()=>setDetails(false)}/>}
+      {details && <Reading stop={stop} part={details==='all'?undefined:details} onClose={()=>setDetails(false)}/>}
     </section>
   );
 }
 
-function Reading({stop,onClose}:{stop:JourneyStop;onClose:()=>void}){
+function Reading({stop,part,onClose}:{stop:JourneyStop;part?:MaizePart;onClose:()=>void}){
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{ref.current?.showModal()},[]);
+  if(part){
+    const {name,detail}=maizeParts[part];
+    return <dialog ref={ref} className="riso-card reading" onClose={onClose} aria-label={name}>
+      <button onClick={()=>ref.current?.close()} aria-label="关闭"><X/></button>
+      <div className="folio">一株玉米 · 结构观察</div>
+      <h2>{name}</h2>
+      <p>{detail}</p>
+    </dialog>;
+  }
   return <dialog ref={ref} className="riso-card reading" onClose={onClose} aria-label={site.ui.textEquivalent}>
     <button onClick={()=>ref.current?.close()} aria-label="关闭"><X/></button>
     <div className="folio">文字版说明 · {stop.title}</div>

@@ -42,7 +42,8 @@ test('七站都可直达，普通滚轮不劫持，剧场切换保留 WebGL 上�
   const stage=page.locator('.lens canvas');
   await expect(stage).toBeVisible();
   expect(await stage.getAttribute('data-envelope')).toBeNull();
-  await expect(page.locator('.landmark')).toHaveCount(5);
+  const visibleLabels=page.locator('.landmark:visible');
+  await expect(visibleLabels).toHaveCount(5);
   const old=await stage.elementHandle();
   await stage.focus();
   await stage.hover();
@@ -53,6 +54,8 @@ test('七站都可直达，普通滚轮不劫持，剧场切换保留 WebGL 上�
     await expect(page.locator('.station-story h2')).toHaveText(stop.title);
     if (i===4) await expect(stage).toHaveAttribute('data-envelope','draco-hdr');
     await expect(page.locator('.scale-meter strong')).toHaveText(journey.hero.units[i]);
+    await expect(visibleLabels).toHaveCount(i===0?6:i===3?5:0);
+    if(i!==0&&i!==3)await expect(page.getByRole('button',{name:'结构标签'})).toBeDisabled();
     const nonEmpty=await stage.evaluate((canvas:HTMLCanvasElement)=>{
       const out=document.createElement('canvas');
       out.width=100;out.height=80;
@@ -76,6 +79,29 @@ test('七站都可直达，普通滚轮不劫持，剧场切换保留 WebGL 上�
   await page.waitForTimeout(500);
   expect(await old!.evaluate(node=>node.isConnected)).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test('手机可开启六处玉米地标，点开说明后关闭标签',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/?stop=maize');
+  const toggle=page.getByRole('button',{name:'结构标签'});
+  const labels=page.locator('.landmark:visible');
+  await expect(toggle).toHaveAttribute('aria-pressed','false');
+  await expect(labels).toHaveCount(0);
+  await toggle.click();
+  await expect(labels).toHaveCount(6);
+  const tray=await page.locator('.station-tray').boundingBox();
+  const boxes=await labels.evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
+  for(const [i,b] of boxes.entries()){
+    expect(b.left>=0 && b.right<=390 && b.top>=0 && b.bottom<tray!.y).toBeTruthy();
+    expect(b.width>=44&&b.height>=44).toBeTruthy();
+    for(const a of boxes.slice(i+1))expect(b.right<=a.left || b.left>=a.right || b.bottom<=a.top || b.top>=a.bottom).toBeTruthy();
+  }
+  await page.getByRole('button',{name:'果穗',exact:true}).click();
+  await expect(page.getByRole('dialog',{name:'果穗'})).toContainText('苞叶');
+  await page.keyboard.press('Escape');
+  await toggle.click();
+  await expect(labels).toHaveCount(0);
 });
 
 test('分裂环形导航、逐帧控制和两个分子舞台都能使用',async({page})=>{

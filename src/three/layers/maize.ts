@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { MaizePart } from '../../content/journey';
 import { getGrainTexture, mulberry32 } from '../textures';
 import { addOutline } from '../materials';
 import { COLORS } from '../palette';
@@ -103,7 +104,7 @@ function blade(index:number, material:T.Material){
   geo.morphTargetsRelative=true;
   const mesh=new T.Mesh(geo,material);
   mesh.name='maize-leaf-'+index;
-  return {mesh, focus:curve.getPoint(.52)};
+  return {mesh, focus:curve.getPoint(.52), sheath:sheath(.62,0)};
 }
 
 function culm(){
@@ -170,14 +171,23 @@ export function buildMaize(grain: T.Texture | null = getGrainTexture()){
   plant.add(stalk);
   const leaves=blades.map((_,i)=>blade(i,foliage));
   leaves.forEach(({mesh})=>plant.add(mesh));
-  addEar(plant,stem(blades[earNode][0]),green,gold,random);
+  const ear=addEar(plant,stem(blades[earNode][0]),green,gold,random);
   const {rachis,florets}=tassel(random);
   const crown=rachis.mesh('maize-tassel',gold);
   addOutline(crown,.002);
   plant.add(crown,florets.mesh('maize-spikelets',gold));
   // Pivot at the brace roots. The landing point follows the same rigid transform.
   const focus=leaves[destination].focus.clone();
-  return {group,focus, update(t:number){
+  const pin=(local:T.Vector3)=>{
+    const world=vec();
+    return ()=>plant.localToWorld(world.copy(local));
+  };
+  const anchors:Record<MaizePart,()=>T.Vector3>={
+    tassel:pin(stem(.85)), blade:pin(leaves[8].focus), ear:pin(ear),
+    stem:pin(stem(-.014)), sheath:pin(leaves[4].sheath),
+    roots:pin(radial(1.45,.06,-.955)),
+  };
+  return {group,focus,anchors, update(t:number){
     const angle=.01*sin(t*.92);
     for(const [i,{mesh}] of leaves.entries()){
       mesh.morphTargetInfluences![0]=.68*sin(1.34*t-i*.58)+.32*sin(2.31*t+i*.63);

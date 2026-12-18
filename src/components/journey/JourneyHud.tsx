@@ -4,7 +4,7 @@ import {SpecimenIcon} from './SpecimenIcon';
 import { journey, specimenNm, stopDepth, type JourneyStop } from '../../content/journey';
 import { site } from '../../content/site';
 import { formatNm } from '../../lib/format';
-import { DEPTH_MAX, DEPTH_MIN, type JourneyHud as Hud } from '../../three/journey/JourneyScene';
+import { DEPTH_MAX, DEPTH_MIN, landmarkStop, type JourneyHud as Hud } from '../../three/journey/JourneyScene';
 
 interface Props {
   hud: Hud;
@@ -47,8 +47,9 @@ export function JourneyHud({
     const active=el.children[stopIndex] as HTMLElement;
     el.scrollLeft=active.offsetLeft+active.offsetWidth/2-el.clientWidth/2;
   },[stopIndex]);
-  function tool(name:string,action:()=>void,icon:React.ReactNode,pressed?:boolean){
-    return <button type="button" aria-label={name} title={name} aria-pressed={pressed} onClick={action}>{icon}</button>
+  const canLabel=!!landmarkStop(hud.depth);
+  function tool(name:string,action:()=>void,icon:React.ReactNode,pressed?:boolean,disabled=false){
+    return <button type="button" aria-label={name} title={disabled?'在玉米或植物细胞站查看结构标签':name} disabled={disabled} aria-pressed={pressed} onClick={action}>{icon}</button>
   }
   return <>
     <div className="scale-meter" role="group" aria-label={journey.hud.currentScale} title={'标本典型尺寸 · '+journey.hud.viewHeight+' '+formatNm(hud.viewNm)}>
@@ -59,7 +60,7 @@ export function JourneyHud({
       {tool(journey.hud.zoomIn,()=>onZoom(.84),<Plus/>)}
       {tool(journey.hud.zoomOut,()=>onZoom(1.19),<Minus/>)}
       {tool('重置视角',onReset,<Crosshair/>)}
-      {tool('结构标签',onToggleLabels,labelsOn?<Eye/>:<EyeOff/>,labelsOn)}
+      {tool('结构标签',onToggleLabels,canLabel&&labelsOn?<Eye/>:<EyeOff/>,canLabel&&labelsOn,!canLabel)}
       {tool(site.ui.poster,onPoster,<Download/>)}
       {canReplay && tool(site.ui.replayIntro,onReplay,<RotateCcw/>)}
     </div>

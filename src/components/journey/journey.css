@@ -33,6 +33,9 @@
 .lens .cell-stage__labels{z-index:2}
 .lens .cell-label.landmark{border:0;box-shadow:none;background:none;padding:0;color:var(--c-ink);isolation:isolate;font-size:14px;line-height:1.15}
 .landmark .cell-label__index{display:none}
+.lens .cell-label[hidden]{display:none}
+.lens .landmark[data-id^="maize-"]{min-width:44px;min-height:44px;justify-content:center}
+.lens-tools button:disabled{opacity:.46;cursor:default;background:none}
 .cell-stage__labels .landmark .cell-label__name{display:block;background:var(--c-card);padding:7px 13px;border:1.8px solid var(--c-border);border-radius:99px;box-shadow:1.5px 2px 0 var(--c-border)}
 .landmark:hover .cell-label__name{background:var(--c-butter);color:var(--c-on-accent)}
 .landmark i{position:absolute;left:50%;top:50%;height:1.7px;background:currentColor;transform-origin:left center;pointer-events:none;z-index:-1}

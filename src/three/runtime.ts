@@ -31,6 +31,9 @@ export interface LabelSpec {
   onClick?: () => void;
 }
 
+/** Normalized screen positions of the labels for one specimen. */
+export type LeaderPositions = Readonly<Record<string,readonly [number,number]>>;
+
 /** 屏幕空间标签层：把三维锚点投影到 DOM 按钮上。 */
 export class LabelLayer {
   private readonly els = new Map<string, HTMLButtonElement>();
@@ -54,14 +57,15 @@ export class LabelLayer {
     camera: THREE.Camera,
     w: number,
     h: number,
-    opts: { show: boolean; leaders?:boolean; active?: (id: string) => boolean; dim?: (id: string) => boolean },
+    opts: { show: boolean; leaders?:LeaderPositions; active?: (id: string) => boolean; dim?: (id: string) => boolean },
   ): void {
     this.layer.style.display = opts.show ? '' : 'none';
     if (!opts.show) return;
     const occupied:Array<[number,number,number]>=[];
     const ordered=[...this.els].sort(([a],[b])=>Number(!!opts.active?.(b))-Number(!!opts.active?.(a)));
     for (const [id, el] of ordered) {
-      if (this.hidden.has(id)) {
+      const placement=opts.leaders?.[id];
+      if (this.hidden.has(id) || (opts.leaders && !placement)) {
         el.hidden=true;
         el.style.opacity = '0';
         el.style.pointerEvents = 'none';
@@ -75,18 +79,17 @@ export class LabelLayer {
         this.projected.z < 1 && Math.abs(this.projected.x) < 1.02 && Math.abs(this.projected.y) < 1.02;
       const x = (this.projected.x * 0.5 + 0.5) * w;
       const y = (-this.projected.y * 0.5 + 0.5) * h;
-      el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-      if(opts.leaders){
-        const positions:Record<string,[number,number]>=560<=w?{
-          wall:[.115,.22],chloroplast:[.85,.22],nucleus:[.095,.62],vacuole:[.89,.51],mitochondria:[.81,.81]
-        }:{wall:[.135,.18],chloroplast:[.84,.18],nucleus:[.115,.68],vacuole:[.88,.49],mitochondria:[.8,.78]};
-        const [u,v]=positions[id];
-        const dx=x-w*u,dy=y-h*v;
+      if(placement){
+        const [u,v]=placement;
+        const left=Math.round(w*u),top=Math.round(h*v);
+        const dx=x-left,dy=y-top;
         el.classList.add('landmark');
-        el.style.transform = `translate(-50%,-50%) translate(${u*w}px,${v*h}px)`;
+        el.style.transform = `translate(-50%,-50%) translate(${left}px,${top}px)`;
         const stem=el.lastElementChild as HTMLElement;
         stem.style.width=Math.hypot(dx,dy)+'px';
         stem.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';
+      } else {
+        el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       }
       if (onScreen && !opts.leaders) {
         const half=w>640 && h>520? 34+spec.text.length*6:opts.active?.(id)?64:24;
@@ -104,6 +107,7 @@ export class LabelLayer {
   add(spec: LabelSpec): void {
     this.specs.set(spec.id, spec);
     const el = document.createElement('button');
+    el.hidden=true;
     el.type = 'button';
     el.setAttribute('aria-label',spec.text);
     el.className = spec.index ? 'cell-label' : 'cell-label cell-label--dot';
