@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Compass, Info, SkipForward, Mouse, Play, Orbit, X, Move3D } from 'lucide-react';
@@ -44,6 +44,7 @@ function nearestStop(depth: number): number {
 
 function JourneySection() {
   const [params] = useSearchParams();
+  const routeKey = useLocation().key;
   const linkedIndex = journey.stops.findIndex(s => s.id === params.get('stop'));
   // The child WebGL stage draws synchronously, before effects can scroll the page
   // or turn off a saved free-exploration session.
@@ -173,7 +174,35 @@ function JourneySection() {
       scrollToStop(linkedIndex,false);
     }
     firstStop.current=-1;
-  }, [linkedIndex, scrollToStop,skipFilm]);
+  }, [linkedIndex, routeKey,scrollToStop,skipFilm]);
+
+  // Keep the share link in step with the scroll track, never the eased camera.
+  // Preserve the router's history entry and unrelated filters or anchors.
+  useEffect(()=>{
+    if(free || film)return;
+    let timer:number;
+    const sync=()=>{
+      const f=scrollF.current;
+      const stop=f<.45?null:journey.stops[nearestStop(depthAt(f))].id;
+      const url=new URL(window.location.href);
+      if(url.searchParams.get('stop')===stop)return;
+      if(stop)url.searchParams.set('stop',stop);
+      else url.searchParams.delete('stop');
+      window.history.replaceState(window.history.state,'',url);
+    };
+    const schedule=()=>{
+      clearTimeout(timer);
+      timer=window.setTimeout(sync,200);
+    };
+    schedule();
+    window.addEventListener('scroll',schedule,{passive:true});
+    window.addEventListener('resize',schedule);
+    return ()=>{
+      clearTimeout(timer);
+      window.removeEventListener('scroll',schedule);
+      window.removeEventListener('resize',schedule);
+    };
+  },[free,film,motion]);
 
   const jump = useCallback(
     (index: number) => {
@@ -275,7 +304,7 @@ function JourneySection() {
                 </strong>
               </h1>
               <p className="lead">{journey.hero.guide}</p>
-            </> : <div className="station-story" aria-live="polite">
+            </> : <div className="station-story" data-stop={stop.id} aria-live="polite">
               <h1 className="sr-only">{site.title}</h1>
               <div className="folio"><span/> 第 0{stopIndex+1} 站 <i/> {stop.scale}</div>
               <h2>{stop.title}</h2>

@@ -21,6 +21,7 @@
 .journey-hints button:hover{text-decoration:underline}
 .station-story h2{font-size:clamp(30px,3.85vw,62px);font-weight:900;margin:16px 0;line-height:1.25}
 .station-story p,.reading p{line-height:1.85;letter-spacing:.02em}
+.station-story[data-stop="maize"] p{text-wrap:balance}
 .exam-point{font-size:15px;margin-top:18px;line-height:1.8}
 .exam-point b{background:var(--c-butter);color:var(--c-on-accent);padding:3px 8px;border-radius:5px;margin-right:6px}
 .reading{margin:auto;width:min(90%,580px);max-height:85dvh;overflow:auto;padding:28px;color:var(--c-ink)}

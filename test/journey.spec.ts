@@ -33,6 +33,39 @@ test('所有章节在执行脚本前已提供独立的元信息',async()=>{
   }
 });
 
+test('滚动同步站点并保留参数，刷新不跳站，自由探索不改地址',async({page})=>{
+  await page.goto('/?from=lesson&stop=maize');
+  await expect(page.locator('.station-story h2')).toHaveText('一株玉米');
+  const historySize=await page.evaluate(()=>history.length);
+  const caption=await page.locator('.station-story p').evaluate(p=>{
+    const node=p.firstChild!,r=new Range(), lines:Record<number,string>={};
+    for(let i=0;i<node.textContent!.length;i++){
+      r.setStart(node,i);r.setEnd(node,i+1);
+      const y=Math.round(r.getBoundingClientRect().y);
+      lines[y]=(lines[y]??'')+node.textContent![i];
+    }
+    return Object.values(lines);
+  });
+  expect(caption.at(-1)!.length).toBeGreaterThan(2);
+  await page.getByRole('button',{name:/站点 4/}).click();
+  await expect(page).toHaveURL(/\?from=lesson&stop=cell$/);
+  expect(await page.evaluate(()=>history.length)).toBe(historySize);
+  await page.reload();
+  await expect(page.locator('.station-story h2')).toHaveText('单个植物细胞');
+  await expect.poll(()=>page.evaluate(()=>scrollY/innerHeight)).toBe(4);
+  await page.getByRole('button',{name:'自由探索'}).click();
+  await page.getByRole('button',{name:/站点 2/}).click();
+  await expect(page.locator('.scale-meter strong')).toHaveText('5 cm');
+  await expect(page).toHaveURL(/\?from=lesson&stop=cell$/);
+  await page.locator('.intro-actions button[aria-pressed=true]').click();
+  await expect(page).toHaveURL(/\?from=lesson&stop=leaf$/);
+  await page.evaluate(()=>scrollTo({top:innerHeight*3,behavior:'instant'}));
+  await expect(page).toHaveURL(/\?from=lesson&stop=tissue$/);
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  await expect(page).toHaveURL(/\?from=lesson$/);
+  expect(await page.evaluate(()=>history.length)).toBe(historySize);
+});
+
 test('七站都可直达，普通滚轮不劫持，剧场切换保留 WebGL 上下文',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.setViewportSize({width:1024,height:730});
