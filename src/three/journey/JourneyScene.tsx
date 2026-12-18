@@ -77,7 +77,7 @@ const HERO_TILT = 0.22;
 
 /** 每站的相机角度：theta 为方位角，phi 为与竖直方向的夹角。 */
 const CAMERA_KEYS: Array<{ d: number; theta: number; phi: number }> = [
-  [0.13,1.52],[0.3,.78],[0.25,1.15],[-.29,.69],[.1,.85],[.18,1.08],[.21,1.27]
+  [0.10,1.43],[0.3,.78],[0.25,1.15],[-.29,.69],[.1,.85],[.18,1.08],[.21,1.27]
 ].map(([theta,phi],i)=>({d:stopDepth(journey.stops[i]),theta,phi}));
 
 /** 层与层之间的交接深度：在这里粒子最浓。 */
@@ -326,7 +326,7 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
         try {
           const maize = withScope('journey-maize',buildMaize);
           addLayer(ctx,{id:'maize',group:maize.group,metersPerUnit:1,
-            focus:new THREE.Vector3(.14,.1,.01),look:new THREE.Vector3(),lookRange:[-.2,.62],
+            focus:maize.focus,look:new THREE.Vector3(),lookRange:[-.28,.33],
             range:[-9,-9,.34,.82],materials:[],update:maize.update});
           const leaf = withScope('journey-leaf', () => buildLeaf());
           addLayer(ctx, {
@@ -413,7 +413,9 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
       const viewMeters = Math.pow(10, -depth);
       const aspect = ctx.width()/ctx.height();
       const framing = Math.max(1, 1.34/aspect);
-      radius= Math.max(1.8, 2.08/aspect) + smooth(7,7.42,depth)*(.51*framing) + smooth(5.95,6.33,depth)*(1-smooth(6.52,7.2,depth))*.62 + (1-smooth(3.72,4.24,depth))*smooth(1,1.3,depth)*.35;
+      // The upright plant needs less horizontal padding than the leaf section.
+      const specimenWidth=lerp(1.62,2.08,smooth(-.3,.52,depth));
+      radius= Math.max(1.8, specimenWidth/aspect) + smooth(7,7.42,depth)*(.51*framing) + smooth(5.95,6.33,depth)*(1-smooth(6.52,7.2,depth))*.62 + (1-smooth(3.72,4.24,depth))*smooth(1,1.3,depth)*.35;
 
       lookTarget.set(0, 0, 0);
       cellOpacity = 0;
@@ -425,11 +427,12 @@ function createJourney(els: StageElements, getProps: () => JourneySceneProps) {
         if (layer.id === 'cell') cellOpacity = opacity;
         if (!visible) continue;
         if (layer.id === 'chloroplast') envelope.update(dt);
+        // An animated specimen may move the point the camera is approaching.
+        layer.update(time);
         const scale = layer.metersPerUnit / viewMeters;
         layer.group.scale.setScalar(scale);
         layer.group.position.copy(layer.focus).multiplyScalar(-scale);
         setFade(layer.materials, opacity);
-        layer.update(time);
         if (layer.look && layer.lookRange) {
           const w = 1 - smooth(layer.lookRange[0], layer.lookRange[1], depth);
           if (w > 0) {
