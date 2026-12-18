@@ -18,6 +18,8 @@
 .intro-actions>*:hover{transform:translate(-2px,-2px);box-shadow:5px 6px var(--c-border)}
 .journey-hints{margin-top:clamp(16px,3.3vh,36px);display:flex;align-items:center;gap:18px;color:var(--soft-ink);font-size:13px}
 .journey-hints>*{display:flex;align-items:center;gap:6px}
+.journey-hints .maize-scroll{display:none}
+.station-story :is(h2,p,.exam-point){pointer-events:auto;user-select:text}
 .journey-hints button:hover{text-decoration:underline}
 .station-story h2{font-size:clamp(30px,3.85vw,62px);font-weight:900;margin:16px 0;line-height:1.25}
 .station-story p,.reading p{line-height:1.85;letter-spacing:.02em}
@@ -90,6 +92,7 @@
 .intro-actions{gap:13px;margin-top:15px}.intro-actions>*{font-size:14px;min-height:44px;padding:0 15px;gap:7px;box-shadow:2px 3px var(--c-border)}
 .intro-actions svg{width:16px}
 .journey-hints{position:absolute;top:-12px;right:0;margin:0;font-size:11px}.journey-hints span{display:none}.journey-hints button{min-height:44px}
+.journey-hints .maize-scroll{display:flex;gap:2px}
 .lens{margin:0 -4%}.lens .cell-stage{height:calc(100% - 76px);top:26px}
 .lens:before{bottom:11%}.landmark .cell-label__name{font-size:11px;padding:5px 8px!important}
 .scale-meter{top:auto;bottom:calc(var(--tray) + 25px);left:0;right:auto;gap:2px}.scale-meter>div{justify-content:flex-start}.scale-meter i{height:7px}.scale-meter small{font-size:10px}.scale-meter>div{gap:5px;white-space:nowrap}.scale-meter strong{font-size:14px}.scale-meter span{font-size:11px}

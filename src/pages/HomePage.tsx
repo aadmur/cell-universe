@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight, Compass, Info, SkipForward, Mouse, Play, Orbit, X, Move3D } from 'lucide-react';
+import { ArrowRight, ArrowUp, Compass, Info, SkipForward, Mouse, Play, Orbit, X, Move3D } from 'lucide-react';
 import '../components/journey/journey.css';
 import { JourneyHud } from '../components/journey/JourneyHud';
 import { journey, maizeParts, stopDepth, type JourneyStop, type MaizePart } from '../content/journey';
@@ -318,6 +318,7 @@ function JourneySection() {
               <button className="riso-pill" onClick={toggleFree} aria-pressed={free} data-active={free}><Compass size={21}/>{free?site.ui.scrollDrive:site.ui.freeExplore}</button>
             </div>
             <div className="journey-hints">
+              {!currentHero && !free && stop.id==='maize' && <span className="maize-scroll"><ArrowUp size={14}/>{journey.hero.swipe}</span>}
               <span><Mouse size={16}/>{free?'拖动标尺': '滚动推进'}</span><span><Move3D size={17}/>拖拽旋转</span>
               <button type="button" onClick={()=>setDetails('all')}><Info size={15}/>{currentHero?journey.hero.annotation:'全部考点'}</button>
             </div>
